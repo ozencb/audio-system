@@ -1,0 +1,15 @@
+.DS_Store
+
+# firmware: snapclient is cloned + patched by build.sh
+shared/firmware/snapclient/
+shared/firmware/build/
+shared/firmware/config/sdkconfig.wifi
+shared/firmware/components/*/test_host/test_*
+!shared/firmware/components/*/test_host/test_*.c
+
+# latency-tools outputs
+shared/latency-tools/*.wav
+shared/latency-tools/run*/
+!shared/latency-tools/run_mute.sh
+
+__pycache__/

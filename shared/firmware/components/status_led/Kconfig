@@ -1,0 +1,17 @@
+menu "Status LED"
+    config STATUS_LED_ENABLE
+        bool "RGB status LED (common anode)"
+        default y
+    config STATUS_LED_GPIO_R
+        int "Red cathode GPIO"
+        default 7
+        depends on STATUS_LED_ENABLE
+    config STATUS_LED_GPIO_G
+        int "Green cathode GPIO"
+        default 10
+        depends on STATUS_LED_ENABLE
+    config STATUS_LED_GPIO_B
+        int "Blue cathode GPIO"
+        default 11
+        depends on STATUS_LED_ENABLE
+endmenu

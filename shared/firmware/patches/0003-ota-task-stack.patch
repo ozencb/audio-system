@@ -1,0 +1,12 @@
+--- a/main/main.c
++++ b/main/main.c
+@@ -1550,7 +1550,8 @@
+   dsp_settings_init();   // Then settings can restore params into the processor
+ #endif
+ 
+-  xTaskCreatePinnedToCore(&ota_server_task, "ota", 14 * 256, NULL,
++  // 3.5 kB overflowed on the first OTA write (1 kB buffer on the stack + flash erase), rebooting mid-upload
++  xTaskCreatePinnedToCore(&ota_server_task, "ota", 8 * 1024, NULL,
+                           OTA_TASK_PRIORITY, &t_ota_task, OTA_TASK_CORE_ID);
+ 
+   xTaskCreatePinnedToCore(&http_get_task, "http", 15 * 1024, NULL,

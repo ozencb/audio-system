@@ -1,0 +1,15 @@
+[Unit]
+Description=Hold /tmp/snapfifo open for writing so snapserver never reads EOF
+# snapserver 0.31 stops reading the pipe for good after one EOF, which happens whenever
+# shairport-sync (its only writer) restarts or isn't running when snapserver starts.
+Before=snapserver.service shairport-sync.service
+
+[Service]
+# run as the fifo's owner: fs.protected_fifos blocks even root from opening another user's fifo in /tmp
+User=_snapserver
+ExecStartPre=/bin/sh -c '[ -p /tmp/snapfifo ] || mkfifo -m 666 /tmp/snapfifo'
+ExecStart=/bin/sh -c 'exec 3<>/tmp/snapfifo; exec sleep infinity'
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

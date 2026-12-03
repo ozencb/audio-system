@@ -1,0 +1,14 @@
+[Unit]
+Description=Relay shairport-sync audio into snapserver, filling pauses with silence
+# keeps Multiroom "playing" between sounds so snapclients don't restart (which cut the start of short sounds)
+After=snapfifo-holder.service
+Before=snapserver.service shairport-sync.service
+
+[Service]
+User=_snapserver
+ExecStart=/usr/bin/python3 /usr/local/bin/snapfifo-relay.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

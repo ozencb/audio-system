@@ -1,0 +1,11 @@
+CONFIG_SNAPCLIENT_NAME="snap-speaker"
+CONFIG_TRACK_KEYS_ENABLE=y
+CONFIG_MOTOR_KNOB_ENABLE=y
+# STBY stays on the DRV8833 module pull-up (8.4k to VM): GPIO18 wire removed 2026-12-03
+CONFIG_MOTOR_KNOB_GPIO_SLEEP=-1
+# AN1/AN2 moved 15/16 -> 38/39 on 2026-12-03: GPIO15/16 (and 18) no longer drive low (output stage damaged).
+# Never 35-37: octal PSRAM on the N16R8 module.
+CONFIG_MOTOR_KNOB_GPIO_IN1=38
+CONFIG_MOTOR_KNOB_GPIO_IN2=39
+# DRV8833 dead (2026-12-03): plain pot until the replacement module is fitted
+CONFIG_MOTOR_KNOB_HAS_MOTOR=n

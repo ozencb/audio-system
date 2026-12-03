@@ -1,0 +1,21 @@
+menu "Track keys"
+    config TRACK_KEYS_ENABLE
+        bool "Prev / Play-Pause / Next keys (MX switches to GND, internal pull-ups)"
+        default n
+    config TRACK_KEYS_GPIO_PREV
+        int "Prev key GPIO"
+        default 42
+        depends on TRACK_KEYS_ENABLE
+    config TRACK_KEYS_GPIO_PLAY
+        int "Play/Pause key GPIO"
+        default 41
+        depends on TRACK_KEYS_ENABLE
+    config TRACK_KEYS_GPIO_NEXT
+        int "Next key GPIO"
+        default 40
+        depends on TRACK_KEYS_ENABLE
+    config TRACK_KEYS_MUTE_HOLD_MS
+        int "Hold Play/Pause this long to toggle mute (ms)"
+        default 3000
+        depends on TRACK_KEYS_ENABLE
+endmenu

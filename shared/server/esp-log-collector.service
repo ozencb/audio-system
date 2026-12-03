@@ -1,0 +1,12 @@
+[Unit]
+Description=Collect snapclient (ESP32) logs into journald (journalctl -u esp-log-collector)
+After=snapserver.service network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/esp-log-collector.py
+Restart=always
+RestartSec=5
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target

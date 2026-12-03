@@ -1,0 +1,11 @@
+[Unit]
+Description=Restart AirPlay receiver when a session plays nothing
+After=shairport-sync.service snapserver.service
+
+[Service]
+ExecStart=/usr/local/bin/airplay-watchdog.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

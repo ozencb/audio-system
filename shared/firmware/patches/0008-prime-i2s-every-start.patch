@@ -1,0 +1,18 @@
+--- a/components/lightsnapcast/player.c
++++ b/components/lightsnapcast/player.c
+@@ -190,12 +190,9 @@
+  * works, but it does.
+  */
+ static void ensure_noiseless(i2s_chan_handle_t tx) {
+-  // We only need to prime I2S once
+-  static bool i2s_primed = false;
+-  if (i2s_primed) {
+-    return;
+-  }
+-  i2s_primed = true;
++  // Prime every new channel: player_setup_i2s() creates fresh DMA buffers each time the player starts, and
++  // skipping this ("only once") played leftover buffer contents as a burst of static on the first track after
++  // the stream had been idle (2026-11-28). Costs ~0.25 s, only when the player starts from scratch.
+ 
+   ESP_LOGI(TAG, "Priming I2S with silence to avoid noise");
+   // enabling I2S channel stops noise

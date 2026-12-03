@@ -1,0 +1,495 @@
+<title>Speaker Soldering</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Same bench-manual layout as mixer-soldering.html: primer, one interior drawing driven by the build list, checklist, meter tests. */
+:root{
+  --bg:#eef0ec; --fg:#1c221f; --muted:#5a655f; --line:#cdd3cc; --card:#fbfbf7;
+  --pcb:#23272b; --pcb-fg:#e9ecea; --dac:#5d3f8c; --amp:#2f6b45; --buck:#1e4d8c; --drv:#8a2433; --pot:#3b4146; --res:#e6d3a8; --cap:#e2b33c; --solder:#b8bcc0;
+  --w-gnd:#262b28; --w-24:#8b1a1a; --w-5v:#e03434; --w-33:#ee8a17; --w-bck:#9257de; --w-lck:#1f9e57; --w-din:#2c78dc;
+  --w-l:#0d9fae; --w-mclk:#d9480f; --w-mute:#7048e8; --w-r:#dc4596; --w-spk:#1864ab; --w-adc:#22b8cf; --w-mot:#5c940d; --w-key:#a3752a; --w-led:#b99a00; --bare:#8f979c; --hl:#ffd54a;
+  --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141816; --fg:#e3e8e4; --muted:#97a39c; --line:#323a35; --card:#1d2220;
+  --pcb:#0c0e10; --pcb-fg:#dfe4e1; --dac:#6e4da3; --amp:#2f6b45; --buck:#2a5ea8; --drv:#9c3140; --pot:#59616a; --res:#cbb88d; --solder:#d5d9dc;
+  --w-gnd:#d9dfdb; --w-24:#ff8a8a; --w-spk:#4dabf7; --bare:#aab2b7; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141816; --fg:#e3e8e4; --muted:#97a39c; --line:#323a35; --card:#1d2220;
+  --pcb:#0c0e10; --pcb-fg:#dfe4e1; --dac:#6e4da3; --amp:#2f6b45; --buck:#2a5ea8; --drv:#9c3140; --pot:#59616a; --res:#cbb88d; --solder:#d5d9dc;
+  --w-gnd:#d9dfdb; --w-24:#ff8a8a; --w-spk:#4dabf7; --bare:#aab2b7; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.55}
+.wrap{max-width:1100px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:34px}
+h1{font-family:var(--cond);font-size:2rem;margin:0;text-wrap:balance}
+h2{font-family:var(--cond);font-size:1.3rem;margin:0 0 10px;text-wrap:balance}
+h3{font-size:.8rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+p{margin:0;max-width:70ch}
+.lede{display:grid;gap:8px}.lede p{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:var(--card);min-width:0}
+ol,ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.92rem}
+.kv dt{font-weight:600}.kv dd{margin:0;color:var(--muted)}
+figure{margin:0;display:grid;gap:8px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+svg.fig{display:block;width:100%;height:auto}
+#ov{min-width:780px}
+figcaption{color:var(--muted);font-size:.88rem;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:22px;height:4px;border-radius:2px;display:inline-block}
+.wire{cursor:pointer}
+#ov.focus .wire:not(.on),#ov.focus .res:not(.on){opacity:.1}
+.wire.on .core{stroke-width:4.5}
+.wire.done .core{stroke-dasharray:2 3}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+.tablewrap{overflow-x:auto}
+th{text-align:left;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.h{font-family:var(--mono);font-size:.82rem}
+td.n{font-variant-numeric:tabular-nums;color:var(--muted);font-family:var(--mono)}
+tr.on td{background:color-mix(in srgb,var(--hl) 28%,transparent)}
+tr.done td:not(:first-child){color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+tr.stage td{font-family:var(--cond);font-weight:600;font-size:1rem;padding-top:18px;border-bottom:2px solid var(--fg)}
+tr.stage td small{font-family:var(--sans);font-weight:400;color:var(--muted);font-size:.85rem;display:block}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.warn{border-left:3px solid var(--w-5v);padding:8px 12px;background:color-mix(in srgb,var(--w-5v) 8%,transparent);max-width:80ch}
+.warns{display:grid;gap:10px}
+.tests td:nth-child(3){font-family:var(--mono);white-space:nowrap}
+td input:focus-visible{outline:2px solid var(--w-din);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.wire,.res{transition:opacity .15s}}
+</style>
+
+<div class="wrap">
+  <header class="lede">
+    <h1>Speaker Soldering</h1>
+    <p>Everything in the control bay: 24 V in through the DC jack and power switch, the amp and the 5 V buck, ESP32 and DAC, the mono sum into the amp, the driver, the motorized volume knob, the three track keys and the status LED.</p>
+    <p>Work in the order of the checklist at the bottom. Power goes in first and gets tested before any 5 V part is connected. After that, each step adds one part and ends with a test.</p>
+  </header>
+
+  <section class="grid2">
+    <div class="card">
+      <h3>Before the first joint</h3>
+      <dl class="kv">
+        <dt>Plate</dt><dd>Boards already on their holders, DC jack and switch nutted into their webs, rear panel off. Solder with the plate out on the bench, boards facing up.</dd>
+        <dt>Body parts</dt><dd>Pot, keys and LED live in the body, not on the plate. Their wires get about 15 cm of slack so the plate can lower onto the bench beside the speaker later. (Assumed: soldered straight through, no connectors. If you'd rather unplug, put a 2.54 mm header pair in each bundle.)</dd>
+        <dt>Wire</dt><dd>22 AWG silicone everywhere. It's fine for the 2 A on the 24 V side too. Speaker wire (2×0.75) for amp → driver only.</dd>
+        <dt>Iron</dt><dd>As on the mixer: 330 °C leaded, 360 °C lead-free, extra flux on the DAC and ESP32 pins.</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>What's different from the mixer</h3>
+      <ul>
+        <li><b>ESP32 IN-OUT pads stay open.</b> 5 V now comes from the buck into the 5V pin. Bridging IN-OUT would push the buck's 5 V into your laptop's USB port whenever both are plugged.</li>
+        <li><b>24 V is on the board.</b> It only goes to the switch, the amp and the buck input. Set the buck to 5.0 V and test it before anything 5 V is connected to its output.</li>
+        <li><b>The amp is bridged (BTL).</b> Neither speaker terminal is ground. Never connect OUT− to GND or to anything except the driver.</li>
+        <li><b>Same DAC rules:</b> H3L open, SCK on GPIO17, XSMT on GPIO13, DIN on GPIO3. Last time a marginal DAC joint gave noise then silence. Make those joints properly from the start.</li>
+        <li><b>Mono sum:</b> two 10 kΩ, one from LROUT and one from ROUT, joined at the amp input. No perfboard needed; they go in the wire with heat-shrink.</li>
+      </ul>
+    </div>
+  </section>
+
+  <figure>
+    <h2>Inside the control bay</h2>
+    <div class="scroll"><svg id="ov" class="fig" role="img" aria-label="Control bay seen from below with the front toward you: DC jack and switch at the rear feed the amp and buck; the buck feeds the ESP32, DAC and motor driver; the DAC feeds the amp through two 10 kilohm resistors; the amp drives the speaker; the ESP32 also wires to the motor driver, volume pot, three keys and status LED at the front."></svg></div>
+    <figcaption>Seen from below: speaker upside down with the cover off, or the plate on the bench boards-up, <b>front edge toward you</b>. That mirrors left and right compared with the front view, so the knob is on the right and the LED on the left. This is a schematic: positions are roughly right, not to scale. Hover or tap a wire to highlight it and its checklist line; click to mark it done. Lug orders on the jack and switch are not known for sure, so each has a meter check before you solder. The pot lugs are drawn as measured on yours.</figcaption>
+  </figure>
+  <div class="legend" id="legend"></div>
+
+  <div class="warns">
+    <p class="warn"><b>Firmware:</b> audio, LED and the keys work (◀◀ / ▶‖ / ▶▶, hold ▶‖ 3 s = mute this speaker). The motorized knob (pot and motor) has no firmware yet, so step 6 can only be meter-tested for now.</p>
+  </div>
+
+  <section>
+    <h2>Build order</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>✓</th><th>#</th><th>From</th><th>To</th><th>Notes</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Meter tests</h2>
+    <p style="margin-bottom:10px">Beep and Ω tests only with the adapter unplugged. Volt tests with it plugged and the switch on.</p>
+    <div class="tablewrap"><table class="tests">
+      <thead><tr><th>When</th><th>Between</th><th>Expect</th><th>If not</th></tr></thead>
+      <tbody>
+        <tr><td>Step 1, adapter alone</td><td>Plug barrel: centre pin (+) to outside</td><td>22–26 V DC</td><td>Over 26 V: don't use it, the TPA3116 maxes out at 26 V.</td></tr>
+        <tr><td>Step 1, before soldering</td><td>DC jack lugs, adapter plug pushed in but unpowered: plug sleeve to each lug</td><td>one lug beeps = −</td><td>The centre-pin lug is +. The third lug is the plug-detect switch, leave it free.</td></tr>
+        <tr><td>Step 1, before soldering</td><td>Switch: lever up, each pair of terminals</td><td>one pair beeps</td><td>That pair is COM + ON. Lever down: that pair opens. If a different pair beeps with the lever down instead, you found the other ON terminal, which is fine to use with lever down = on.</td></tr>
+        <tr><td>After step 2, unplugged</td><td>Amp VCC+ to VCC−, buck IN+ to IN−</td><td>no beep</td><td>A short on the 24 V side. Find it before plugging in.</td></tr>
+        <tr><td>After step 2, powered</td><td>Amp VCC+ to VCC− / buck OUT+ to OUT−</td><td>≈ 24 V / 5.0 V</td><td>Switch off: both 0 V. Buck wrong: turn its trimmer slowly (clockwise usually lowers it on these) until 5.00–5.05 V.</td></tr>
+        <tr><td>After step 3, unplugged</td><td>ESP32 5V pin to GND, DRV VM to GND</td><td>no beep</td><td>Short on the 5 V wiring.</td></tr>
+        <tr><td>After step 3, powered</td><td>ESP32 5V pin / 3V3 pin to GND</td><td>≈ 5.0 V / 3.3 V</td><td>5V pin near 0: buck wire. 3V3 low with 5V fine: ESP32 board problem or a short on 3V3.</td></tr>
+        <tr><td>After step 4, unplugged</td><td>DAC XSMT hole to GND, to FMT, to A3V3</td><td>no beep (all three)</td><td>Solder from XSMT has reached FMT or H4L (ground), or H3L is bridged (3.3 V). A firmware mute would short GPIO13.</td></tr>
+        <tr><td>After step 4, unplugged</td><td>Neighbouring DAC header pins; neighbouring used ESP32 pins</td><td>no beep</td><td>A solder bridge between pins.</td></tr>
+        <tr><td>After step 4, music playing</td><td>DAC VIN / XSMT / SCK, BCK, LRCK / DIN / FMT to GND</td><td>≈ 5 V / ≈ 3.3 V / ≈ 1.6 V each / flickers / ≈ 0 V</td><td>Same as the mixer. Then headphones into the DAC's own jack: clean on both sides before going on.</td></tr>
+        <tr><td>Step 5, before soldering</td><td>Each 10 kΩ; driver terminals (driver free)</td><td>≈ 10 kΩ; ≈ 5.8–6.5 Ω</td><td>Driver open: broken lead-in. Far off: wrong resistor.</td></tr>
+        <tr><td>After step 5, unplugged</td><td>Amp OUT− to VCC−; amp OUT+ to VCC−</td><td>no beep (both)</td><td>A speaker terminal touching ground or the case. In BTL that destroys the output stage.</td></tr>
+        <tr><td>After step 5, powered</td><td>Music at low app volume</td><td>clean sound</td><td>Hum or hiss with the volume at 0: try the adapter LC filter (see speaker/README.md). Distortion: turn the amp's gain pot down.</td></tr>
+        <tr><td>Step 6, before soldering</td><td>Pot front row in beep mode, knob fully CCW, then fully CW</td><td>CCW: 3–4 beep; CW: 2–3 beep</td><td>Measured 2026-12-03 (rear row c–d / b–c the same). If your pot differs, the lug that beeps to an end at both stops is the wiper; the end it joins at full CW goes to 3.3 V.</td></tr>
+        <tr><td>After step 6, powered</td><td>GPIO1 to GND while turning the knob by hand</td><td>0 V (CCW) → 3.3 V (CW)</td><td>Backwards: swap the two end-lug wires. Stuck at 0 or 3.3: wiper wire.</td></tr>
+        <tr><td>After step 6, unplugged</td><td>Motor terminals to each other / to pot lugs</td><td>a few–tens of Ω / no beep</td><td>Beep to a pot lug: a motor wire touches the pot track.</td></tr>
+        <tr><td>After step 7, unplugged</td><td>Each key's GPIO pin to GND, key up / key pressed</td><td>open / beep</td><td>Always beeps: the key's two wires are shorted. Never beeps: the GND chain or that key's wire.</td></tr>
+        <tr><td>After step 8, powered</td><td>Status LED at boot</td><td>blue breathe</td><td>A wrong colour: two cathode wires swapped (compare with the GPIO 7/10/11 order).</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<script>
+(() => {
+const NS = "http://www.w3.org/2000/svg";
+const el = (p, tag, a = {}) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const txt = (p, s, a) => { const t = el(p, "text", a); t.textContent = s; return t; };
+const M = { "font-family": "var(--mono)" };
+
+const ov = document.getElementById("ov");
+ov.setAttribute("viewBox", "0 0 1000 890");
+const comp = el(ov, "g"), resL = el(ov, "g"), wireL = el(ov, "g");
+const PT = {};
+const pinBox = (g, x, y, fill = "#c9b26a") => el(g, "rect", { x: x - 3.6, y: y - 3.6, width: 7.2, height: 7.2, rx: 1, fill, stroke: "#6b5a22", "stroke-width": .6 });
+const board = (x, y, w, h, fill, title, sub) => {
+  el(comp, "rect", { x, y, width: w, height: h, rx: 4, fill });
+  txt(comp, title, { x: x + w / 2, y: y + h / 2 - (sub ? 2 : -4), "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, fill: "#fff" });
+  if (sub) txt(comp, sub, { x: x + w / 2, y: y + h / 2 + 12, "text-anchor": "middle", "font-size": 8, fill: "#fff", opacity: .8 });
+};
+const pin = (key, x, y, label, name, side = "below", fill) => {
+  pinBox(comp, x, y, fill);
+  const o = { below: [0, 15, "middle"], above: [0, -8, "middle"], left: [-8, 3, "end"], right: [8, 3, "start"] }[side];
+  txt(comp, label, { x: x + o[0], y: y + o[1], "text-anchor": o[2], "font-size": 7.5, fill: "#fff", ...M });
+  PT[key] = { x, y, name };
+};
+
+el(comp, "rect", { x: 30, y: 40, width: 940, height: 800, rx: 18, fill: "none", stroke: "var(--line)", "stroke-width": 2, "stroke-dasharray": "6 5" });
+txt(comp, "REAR (rear panel side)", { x: 500, y: 30, "text-anchor": "middle", "font-size": 11, "letter-spacing": ".1em", fill: "var(--muted)" });
+txt(comp, "FRONT (control strip) — seen from below, left↔right mirrored", { x: 500, y: 868, "text-anchor": "middle", "font-size": 11, "letter-spacing": ".1em", fill: "var(--muted)" });
+
+// ESP32 — module facing you, USB to the rear, J1 on the right with pin 1 at the front (antenna) end
+{
+  const x0 = 700, y0 = 150, w = 140, h = 360;
+  el(comp, "rect", { x: x0, y: y0, width: w, height: h, rx: 4, fill: "var(--pcb)" });
+  el(comp, "rect", { x: x0 + 40, y: y0 - 14, width: 26, height: 18, rx: 3, fill: "#9aa1a8" });
+  el(comp, "rect", { x: x0 + 78, y: y0 - 14, width: 26, height: 18, rx: 3, fill: "#9aa1a8" });
+  txt(comp, "USB-C → rear panel", { x: x0 + w / 2, y: y0 - 20, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" });
+  el(comp, "rect", { x: x0 + 30, y: y0 + h - 110, width: 80, height: 96, rx: 3, fill: "#3a4047", stroke: "#6c747c" });
+  txt(comp, "ESP32-S3", { x: x0 + w / 2, y: y0 + 150, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "var(--pcb-fg)" });
+  txt(comp, "module toward you", { x: x0 + w / 2, y: y0 + 166, "text-anchor": "middle", "font-size": 9, fill: "var(--pcb-fg)", opacity: .75 });
+  txt(comp, "antenna (front)", { x: x0 + w / 2, y: y0 + h - 20, "text-anchor": "middle", "font-size": 8.5, fill: "var(--pcb-fg)", opacity: .7 });
+  const J1 = ["3V3","3V3","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5V","G"];
+  const J3 = ["G","TX","RX","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","G","G"];
+  const used = new Set(["3V3","4","5","7","17","3","10","11","13","5V","G"]);
+  const usedJ3 = new Set([0, 3, 5, 6, 7, 8, 9]);
+  J1.forEach((n, i) => {
+    const y = y0 + h - 12 - i * 15.6, x = x0 + w - 10; pinBox(comp, x, y);
+    const u = used.has(n);
+    txt(comp, n, { x: x - 9, y: y + 3, "text-anchor": "end", "font-size": 7.5, fill: u ? "#ffd54a" : "var(--pcb-fg)", "font-weight": u ? 600 : 400, opacity: u ? 1 : .5, ...M });
+    const key = n === "G" ? "J1.G" : n === "3V3" ? (i === 0 ? "J1.3V3" : "J1.3V3b") : "J1." + n;
+    PT[key] = { x, y, name: `ESP32 ${n === "G" ? "GND" : /^\d+$/.test(n) ? "GPIO" + n : n} pin (J1)` };
+  });
+  J3.forEach((n, i) => {
+    const y = y0 + h - 12 - i * 15.6, x = x0 + 10, u = usedJ3.has(i);
+    if (/^\d+$/.test(n)) PT["J3." + n] = { x, y, name: `ESP32 GPIO${n} pin (J3)` };
+    pinBox(comp, x, y, u ? "#c9b26a" : "#8e8a7a");
+    txt(comp, n, { x: x + 9, y: y + 3, "font-size": 7.5, fill: u ? "#ffd54a" : "var(--pcb-fg)", opacity: u ? 1 : .45, "font-weight": u ? 600 : 400, ...M });
+  });
+  PT["J3.G"] = { x: x0 + 10, y: y0 + h - 12, name: "ESP32 GND pin (J3, front end)" };
+  PT["J3.1"] = { x: x0 + 10, y: y0 + h - 12 - 3 * 15.6, name: "ESP32 GPIO1 pin (J3)" };
+  txt(comp, "J3", { x: x0 + 10, y: y0 + h + 14, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" });
+  txt(comp, "J1", { x: x0 + w - 10, y: y0 + h + 14, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" });
+  txt(comp, "IN-OUT", { x: x0 + w / 2, y: y0 + 36, "text-anchor": "middle", "font-size": 8.5, "font-weight": 600, fill: "#ff8a8a" });
+  txt(comp, "leave OPEN", { x: x0 + w / 2, y: y0 + 47, "text-anchor": "middle", "font-size": 7.5, fill: "#ff8a8a" });
+}
+
+// DAC
+{
+  const x0 = 440, y0 = 170, w = 200, h = 96;
+  el(comp, "rect", { x: x0, y: y0, width: w, height: h, rx: 3, fill: "var(--dac)" });
+  txt(comp, "PCM5102A", { x: x0 + 80, y: y0 + 40, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#fff" });
+  txt(comp, "H1L H2L H4L as shipped · H3L OPEN", { x: x0 + 80, y: y0 + 56, "text-anchor": "middle", "font-size": 7.5, fill: "#fff", opacity: .85 });
+  el(comp, "rect", { x: x0 + 4, y: y0 + 4, width: 30, height: 22, rx: 3, fill: "#1b1b1b" });
+  ["VIN", "GND", "LCK", "DIN", "BCK", "SCK"].forEach((n, i) => {
+    const x = x0 + w - 10, y = y0 + 10 + i * 15.2; pinBox(comp, x, y);
+    txt(comp, n === "LCK" ? "LRCK" : n, { x: x - 9, y: y + 3, "text-anchor": "end", "font-size": 7.5, fill: "#fff", ...M });
+    PT["DAC." + n] = { x, y, name: `DAC ${n === "LCK" ? "LRCK" : n} pin` };
+  });
+  const HOLES = ["LROUT", "AGND", "ROUT", "AGND", "A3V3", "FMT", "XSMT", "DEMP", "FLT"];
+  const KEY = { 0: "Lpad", 1: "Gpad", 2: "Rpad", 6: "XSMT" };
+  HOLES.forEach((n, i) => {
+    const x = x0 + 14 + i * 19, y = y0 + h - 10, used = i in KEY;
+    el(comp, "circle", { cx: x, cy: y, r: used ? 4 : 3, fill: used ? "#c9b26a" : "#8a7f9e", stroke: "#6b5a22", "stroke-width": .6, opacity: used ? 1 : .6 });
+    txt(comp, n, { x, y: y - 8, "text-anchor": "middle", "font-size": 5.6, "font-weight": used ? 700 : 400, fill: "#fff", opacity: used ? 1 : .55, ...M });
+    if (used) PT["DAC." + KEY[i]] = { x, y, name: `DAC ${n} hole` };
+  });
+}
+
+// Buck
+board(130, 150, 150, 76, "var(--buck)", "MP1584 buck", "set 5.0 V first");
+pin("BK.IN+", 144, 168, "IN+", "buck IN+", "right");
+pin("BK.IN-", 144, 208, "IN−", "buck IN−", "right");
+pin("BK.OUT+", 266, 168, "OUT+", "buck OUT+", "left");
+pin("BK.OUT-", 266, 208, "OUT−", "buck OUT− (star ground)", "left");
+
+// Amp
+board(130, 300, 290, 230, "var(--amp)", "XH-M542 amp", "TPA3116 mono · heatsink toward the cover");
+el(comp, "circle", { cx: 275, cy: 470, r: 12, fill: "#3a6ea5", stroke: "#fff", "stroke-width": 1 });
+txt(comp, "gain", { x: 275, y: 497, "text-anchor": "middle", "font-size": 8, fill: "#fff" });
+pin("AMP.VCC", 330, 314, "VCC+", "amp VCC+ terminal");
+pin("AMP.GND", 370, 314, "VCC−", "amp VCC− terminal");
+pin("AMP.O+", 144, 390, "OUT+", "amp speaker OUT+", "right");
+pin("AMP.O-", 144, 440, "OUT−", "amp speaker OUT−", "right");
+pin("AMP.IN", 406, 430, "IN+", "amp IN+", "left");
+pin("AMP.IG", 406, 470, "IN−", "amp IN−", "left");
+
+// Driver lead-through
+el(comp, "circle", { cx: 70, cy: 415, r: 26, fill: "none", stroke: "var(--muted)", "stroke-width": 1.2, "stroke-dasharray": "3 3" });
+txt(comp, "driver", { x: 70, y: 465, "text-anchor": "middle", "font-size": 9, "font-weight": 600, fill: "var(--fg)" });
+txt(comp, "up through Ø8", { x: 70, y: 477, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+PT["SPK.+"] = { x: 62, y: 402, name: "driver + terminal (red / dot)" };
+PT["SPK.-"] = { x: 62, y: 430, name: "driver − terminal" };
+txt(comp, "+", { x: 50, y: 405, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--fg)" });
+txt(comp, "−", { x: 50, y: 433, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--fg)" });
+
+// Mono-sum splice points (end of the DAC audio wires, just before the resistors)
+PT["SUM.L"] = { x: 520, y: 395, name: "end of LROUT wire" };
+PT["SUM.R"] = { x: 520, y: 470, name: "end of ROUT wire" };
+
+// DRV8833 as seen from the component side: the silkscreen is on the back, so its columns are mirrored here
+{
+  const x0 = 540, y0 = 300, w = 124, h = 196;
+  el(comp, "rect", { x: x0, y: y0, width: w, height: h, rx: 4, fill: "var(--drv)" });
+  txt(comp, "DRV8833", { x: x0 + w / 2, y: y0 + h / 2, "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, fill: "#fff", transform: `rotate(-90 ${x0 + w / 2} ${y0 + h / 2})` });
+  txt(comp, "component side up", { x: x0 + w / 2, y: y0 + h + 12, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+  txt(comp, "(labels are on the back)", { x: x0 + w / 2, y: y0 + h + 23, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+  const L = [["VM", "VCC"], ["NC"], ["GND", "GND"], ["AO1", "AO1"], ["AO2", "AO2"], ["BO2"], ["BO1"], ["GND"]];
+  const R = [["NC"], ["AIN2", "AIN2"], ["AIN1", "AIN1"], ["STBY"], ["BIN1"], ["BIN2"], ["NC"], ["GND"]];
+  [[L, x0 + 10, "right"], [R, x0 + w - 10, "left"]].forEach(([col, x, side]) => col.forEach(([n, key], i) => {
+    const y = y0 + 16 + i * 23.5;
+    if (key) return pin("DRV." + key, x, y, n, `DRV8833 ${n}`, side);
+    el(comp, "rect", { x: x - 3.4, y: y - 3.4, width: 6.8, height: 6.8, rx: 1, fill: "#8a8a8a", opacity: .6 });
+    txt(comp, n, { x: x + (side === "right" ? 8 : -8), y: y + 3, "text-anchor": side === "right" ? "start" : "end", "font-size": 7, fill: "#fff", opacity: .55, "font-family": "var(--mono)" });
+  }));
+}
+
+// Motorized pot: frame at the front wall, motor behind it, terminals pointing at you
+{
+  const cx = 860;
+  el(comp, "rect", { x: cx - 45, y: 590, width: 90, height: 118, rx: 10, fill: "var(--pot)", opacity: .6 });
+  txt(comp, "motor", { x: cx, y: 660, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: "#fff" });
+  pin("MOT.1", cx - 16, 610, "M1", "motor terminal 1", "below");
+  pin("MOT.2", cx + 16, 610, "M2", "motor terminal 2", "below");
+  el(comp, "rect", { x: cx - 64, y: 712, width: 128, height: 92, rx: 6, fill: "var(--pot)", opacity: .9 });
+  el(comp, "rect", { x: cx - 8, y: 804, width: 16, height: 34, fill: "var(--pot)", opacity: .6 });
+  txt(comp, "volume pot", { x: cx - 112, y: 760, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: "var(--fg)" });
+  txt(comp, "shaft → knob", { x: cx + 40, y: 832, "font-size": 8, fill: "var(--muted)" });
+  // two rows of 4, lugs toward you (same as on the bench: shaft toward you, lugs up). Measured 2026-12-03:
+  // front row 1 2 3 4 = dummy, CW end, wiper, CCW end; rear row a b c d = the same for the other gang
+  [["a", 742, null], ["b", 742, null], ["c", 742, null], ["d", 742, null],
+   ["1", 780, null], ["2", 780, "CW"], ["3", 780, "W"], ["4", 780, "CCW"]].forEach(([n, y, key], i) => {
+    const x = cx - 36 + (i % 4) * 24;
+    if (!key) {
+      el(comp, "rect", { x: x - 3.4, y: y - 3.4, width: 6.8, height: 6.8, rx: 1, fill: "#8a8a8a", opacity: .6 });
+      txt(comp, n, { x, y: y + 15, "text-anchor": "middle", "font-size": 7.5, fill: "#ccc", opacity: .7, ...M });
+      return;
+    }
+    pin("POT." + key, x, y, n, `pot lug ${n} (front row, ${({ CW: "CW end", W: "wiper", CCW: "CCW end" })[key]})`);
+  });
+  txt(comp, "rear row a b c d: other gang, free", { x: cx - 112, y: 774, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+  txt(comp, "front row: 1 free,", { x: cx - 112, y: 785, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+  txt(comp, "use 2 · 3 · 4", { x: cx - 112, y: 796, "text-anchor": "middle", "font-size": 8, "font-weight": 700, fill: "var(--fg)" });
+}
+
+// Track keys (mirrored: Next on the left)
+[["Next", 430, "▶▶ Next"], ["Play", 530, "▶‖ Play"], ["Prev", 630, "◀◀ Prev"]].forEach(([id, cx, lab]) => {
+  el(comp, "rect", { x: cx - 22, y: 736, width: 44, height: 44, rx: 4, fill: id === "Play" ? "#b3262a" : "#3a3f44" });
+  txt(comp, lab, { x: cx, y: 800, "text-anchor": "middle", "font-size": 9, "font-weight": 600, fill: "var(--fg)" });
+  pin(`K.${id}.g`, cx - 10, 750, "", `${lab} key, pin A`);
+  pin(`K.${id}.s`, cx + 10, 766, "", `${lab} key, pin B`);
+});
+txt(comp, "MX switches (either pin)", { x: 530, y: 816, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+
+// LED behind the light pipe
+{
+  const cx = 110;
+  el(comp, "rect", { x: cx - 30, y: 770, width: 60, height: 22, rx: 10, fill: "#e8e8e8", stroke: "#b5b5b5" });
+  txt(comp, "RGB LED", { x: cx, y: 806, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" });
+  ["R", "+", "G", "B"].forEach((n, i) => {
+    const x = cx - 21 + i * 14, y = 760; pinBox(comp, x, y, "#cfcfcf");
+    txt(comp, n, { x, y: y - 8, "text-anchor": "middle", "font-size": 8, "font-weight": 600, fill: "var(--fg)" });
+    PT["LED." + n] = { x, y, name: `LED ${n === "+" ? "anode (long leg)" : n + " leg"}` };
+  });
+  PT["LED.Rr"] = { x: cx - 50, y: 640, name: "end of 330 Ω" };
+  PT["LED.Gr"] = { x: cx - 10, y: 640, name: "end of 100 Ω" };
+  PT["LED.Br"] = { x: cx + 30, y: 640, name: "end of 100 Ω" };
+}
+
+// Rear panel parts (hang from the plate webs)
+function rearPart(id, cx, title, lugs) {
+  const w = lugs.length * 26 + 16;
+  el(comp, "rect", { x: cx - w / 2, y: 48, width: w, height: 46, rx: 5, fill: "var(--pot)", opacity: .85 });
+  txt(comp, title, { x: cx, y: 64, "text-anchor": "middle", "font-size": 10, "font-weight": 600, fill: "#fff" });
+  lugs.forEach(([n, long], i) => {
+    const x = cx - w / 2 + 21 + i * 26, y = 102, nc = !long;
+    el(comp, "rect", { x: x - 4, y: y - 6, width: 8, height: 13, rx: 1.5, fill: nc ? "#8a8a8a" : "#c9b26a", stroke: "#6b5a22", "stroke-width": .6, opacity: nc ? .55 : 1 });
+    txt(comp, n, { x, y: 86, "text-anchor": "middle", "font-size": 7.5, fill: "#fff", opacity: nc ? .55 : 1, ...M });
+    if (nc) txt(comp, "n/c", { x, y: y + 18, "text-anchor": "middle", "font-size": 7, fill: "var(--muted)" });
+    else PT[`${id}.${n}`] = { x, y: y + 4, name: `${title} ${long}` };
+  });
+}
+rearPart("JACK", 200, "DC 24 V", [["+", "centre-pin lug (+)"], ["−", "sleeve lug (−)"], ["sw", null]]);
+rearPart("SW", 460, "POWER", [["ON", "ON terminal"], ["COM", "COM terminal"], ["x", null]]);
+
+// ================= build list (drives drawing + table) =================
+const NET = {
+  gnd: ["GND", "--w-gnd"], v24: ["24 V", "--w-24"], v5: ["5 V", "--w-5v"], v33: ["3.3 V", "--w-33"],
+  bck: ["I2S BCK", "--w-bck"], lck: ["I2S LCK", "--w-lck"], din: ["I2S DIN", "--w-din"], mclk: ["I2S MCLK", "--w-mclk"], mute: ["DAC mute", "--w-mute"],
+  l: ["Audio L", "--w-l"], r: ["Audio R", "--w-r"], spk: ["Speaker wire", "--w-spk"],
+  mot: ["Motor / DRV8833", "--w-mot"], adc: ["Pot wiper → ADC", "--w-adc"], key: ["Key", "--w-key"], led: ["LED cathode", "--w-led"], bare: ["Bare wire / note", "--bare"],
+};
+const STEPS = {
+  1: ["Step 1 · Bench prep", "Nothing gets soldered to anything else yet. Do the step-1 meter tests now: adapter voltage, which DC-jack lug is which, which switch terminals are COM and ON."],
+  2: ["Step 2 · 24 V in", "Slide heat-shrink over every lug wire first. Two wires share the jack's − lug and two share the switch's ON terminal: twist each pair together before soldering. Nothing on the buck output yet."],
+  3: ["Step 3 · 5 V and ground", "Only after the buck reads 5.0 V. The buck's OUT− is the star ground: every 5 V-side ground comes back there or through the ESP32's GND pin."],
+  4: ["Step 4 · DAC ↔ ESP32", "As on the mixer: wires onto the pin stubs, not into the holes. Keep the clock and I2S wires short and together, and run them along the board's edge, not across the module or its antenna end."],
+  5: ["Step 5 · Audio to the amp and driver", "Twist LROUT, ROUT and AGND together all the way to the amp. Set the amp's gain pot to about ¾ before the first power-up, then find max clean by ear once and leave it."],
+  6: ["Step 6 · Volume knob", "Pot lugs, shaft toward you and lugs up (the drawing shows them the same way): rear row a b c d, front row 1 2 3 4. Measured: 2 = CW end, 3 = wiper, 4 = CCW end (rear row b c d the same for the other gang); 1 and a are not part of the track. Use the front row only; leave 1 and the whole rear row free. Twist the two motor wires together and keep them away from the DAC and audio wires."],
+  7: ["Step 7 · Track keys", "Each MX switch has two pins and no polarity. One pin of every key goes to a shared ground wire, the other pin to its own GPIO."],
+  8: ["Step 8 · Status LED", "Same as the mixer: each resistor soldered straight onto its LED leg, heat-shrink over it, then the wire to the ESP32."],
+};
+const S = [];
+const W = (step, net, a, b, what, bend) => S.push({ step, net, a, b, what, bend });
+const T = (step, net, a, b, what) => S.push({ step, net, a, b, what, textOnly: true });
+const R = (step, kind, a, b, what) => S.push({ step, net: "res", res: kind, a, b, what });
+
+T(1, "bare", { name: "adapter" }, { name: "meter" }, "No-load voltage 22–26 V. Over 26 V, don't use it.");
+T(1, "bare", { name: "ESP32 IN-OUT pads" }, { name: "—" }, "Leave open (as shipped). Check there's no solder across them.");
+T(1, "bare", { name: "DAC back" }, { name: "—" }, "H1L, H2L, H4L: middle pad bridged to L (check each one; this board can ship with H4L open, and a floating FMT gives static with faint music). H3L completely open.");
+T(1, "bare", { name: "ESP32 over USB" }, { name: "laptop" }, "Optional: flash now (./build.sh speaker flash) and set WiFi with Improv. USB alone powers it; that's safe with IN-OUT open.");
+
+W(2, "v24", PT["JACK.+"], PT["SW.COM"], "+24 V from the jack to the switch. The switch only breaks the + line.", -30);
+W(2, "v24", PT["SW.ON"], PT["AMP.VCC"], "Switched 24 V → amp VCC+.", 20);
+W(2, "v24", PT["SW.ON"], PT["BK.IN+"], "Switched 24 V → buck IN+. Second wire on the ON terminal.", 40);
+W(2, "gnd", PT["JACK.−"], PT["AMP.GND"], "Jack − → amp VCC−.", -50);
+W(2, "gnd", PT["JACK.−"], PT["BK.IN-"], "Jack − → buck IN−. Second wire on the − lug.", 20);
+T(2, "bare", { name: "buck OUT+ / OUT−" }, { name: "meter" }, "Plug in, switch on, nothing on the output: turn the buck's trimmer until 5.00–5.05 V. Switch off, unplug.");
+
+W(3, "v5", PT["BK.OUT+"], PT["J1.5V"], "5 V → ESP32 5V pin.", -40);
+W(3, "gnd", PT["BK.OUT-"], PT["J1.G"], "Star ground → ESP32 GND.", -55);
+W(3, "v5", PT["J1.5V"], PT["DAC.VIN"], "ESP32 5V → DAC VIN (second wire on the 5V pin).", 20);
+W(3, "gnd", PT["J1.G"], PT["DAC.GND"], "ESP32 GND → DAC GND.", 18);
+W(3, "v5", PT["BK.OUT+"], PT["DRV.VCC"], "5 V → DRV8833 VM (top of the left column), as its own wire, so motor current doesn't share the ESP32/DAC wire.", 60);
+W(3, "gnd", PT["BK.OUT-"], PT["DRV.GND"], "Star ground → DRV8833 GND (third hole on the left; any GND hole works, they are joined). Check every wire against the drawing: the labels are printed on the back. This is the motor's ground return.", 70);
+
+W(4, "lck", PT["J1.5"], PT["DAC.LCK"], "GPIO5 → LRCK.", -20);
+W(4, "din", PT["J1.3"], PT["DAC.DIN"], "GPIO3 → DIN.", -24);
+W(4, "bck", PT["J1.4"], PT["DAC.BCK"], "GPIO4 → BCK.", -28);
+W(4, "mclk", PT["J1.17"], PT["DAC.SCK"], "GPIO17 → SCK: the 11.29 MHz master clock. Short and direct, never to GND.", 24);
+W(4, "mute", PT["J1.13"], PT["DAC.XSMT"], "GPIO13 → XSMT hole. Keep the solder inside the hole, clear of FMT and DEMP.", -40);
+
+W(5, "l", PT["DAC.Lpad"], PT["SUM.L"], "DAC LROUT → toward the amp. Twist with ROUT and AGND.", -30);
+W(5, "r", PT["DAC.Rpad"], PT["SUM.R"], "DAC ROUT → toward the amp.", -20);
+R(5, "10k", PT["SUM.L"], PT["AMP.IN"], "10 kΩ (brown-black-orange) in line: splice onto the LROUT wire, heat-shrink over it.");
+R(5, "10k", PT["SUM.R"], PT["AMP.IN"], "10 kΩ in line on the ROUT wire. Both resistor tails go into the amp IN+ together: that's the mono sum.");
+W(5, "gnd", PT["DAC.Gpad"], PT["AMP.IG"], "DAC AGND → amp IN−. Without it the input floats and you hear noise.", 30);
+W(5, "spk", PT["AMP.O+"], PT["SPK.+"], "Speaker wire, OUT+ → driver + (red dot). Through the Ø8 hole, then seal the hole around it.", -10);
+W(5, "spk", PT["AMP.O-"], PT["SPK.-"], "OUT− → driver −. Not ground: BTL output.", 10);
+
+W(6, "v33", PT["J1.3V3b"], PT["POT.CW"], "3V3 (second 3V3 pin) → pot lug 2 (CW end).", 80);
+W(6, "gnd", PT["J3.G"], PT["POT.CCW"], "ESP32 GND (J3) → pot lug 4 (CCW end). A quiet ground for the ADC.", 40);
+W(6, "adc", PT["J3.1"], PT["POT.W"], "GPIO1 (ADC) → pot lug 3 (wiper).", 30);
+R(6, "cap", PT["POT.W"], PT["POT.CCW"], "100 nF ('104') across lugs 3 and 4, legs short, right on the pot.");
+W(6, "mot", PT["J3.38"], PT["DRV.AIN1"], "GPIO38 → AIN1. (Was GPIO15, moved 2026-12-03; leave GPIO15/16/18 unused.)", -20);
+W(6, "mot", PT["J3.39"], PT["DRV.AIN2"], "GPIO39 → AIN2. Never GPIO35–37: those belong to the PSRAM.", -20);
+T(6, "bare", { name: "DRV8833 STBY" }, { name: "DRV8833 VM" }, "Short jumper wire on the module, STBY → VM: keeps the driver awake. Never wire STBY to the ESP32 (it would sit above 3.3 V). The first module's own pull-up failed, so do not rely on it.");
+W(6, "mot", PT["DRV.AO1"], PT["MOT.1"], "AO1 → motor terminal 1. Twist with the next wire.", -20);
+W(6, "mot", PT["DRV.AO2"], PT["MOT.2"], "AO2 → motor terminal 2. Direction doesn't matter: firmware calibrates it.", 20);
+R(6, "cap", PT["MOT.1"], PT["MOT.2"], "100 nF straight across the two motor terminals. It kills brush noise.");
+
+W(7, "bare", PT["K.Next.g"], PT["K.Play.g"], "Bare or insulated wire linking pin A of each key: the key ground chain.", 0);
+W(7, "bare", PT["K.Play.g"], PT["K.Prev.g"], "Continue the chain.", 0);
+W(7, "gnd", PT["K.Prev.g"], PT["J3.G"], "Key chain → ESP32 GND (J3, second wire on that pin).", 30);
+W(7, "key", PT["J3.42"], PT["K.Prev.s"], "GPIO42 → ◀◀ Prev pin B.", 30);
+W(7, "key", PT["J3.41"], PT["K.Play.s"], "GPIO41 → ▶‖ Play pin B.", 30);
+W(7, "key", PT["J3.40"], PT["K.Next.s"], "GPIO40 → ▶▶ Next pin B.", 30);
+
+W(8, "v33", PT["J1.3V3"], PT["LED.+"], "3V3 → LED anode (long leg).", 120);
+R(8, "330", PT["LED.R"], PT["LED.Rr"], "330 Ω (orange-orange-brown) soldered onto the red leg.");
+R(8, "100", PT["LED.G"], PT["LED.Gr"], "100 Ω (brown-black-brown) onto the green leg.");
+R(8, "100", PT["LED.B"], PT["LED.Br"], "100 Ω onto the blue leg.");
+W(8, "led", PT["LED.Rr"], PT["J1.7"], "Red → GPIO7.", -60);
+W(8, "led", PT["LED.Gr"], PT["J1.10"], "Green → GPIO10.", -70);
+W(8, "led", PT["LED.Br"], PT["J1.11"], "Blue → GPIO11.", -80);
+S.forEach((w, i) => w.id = "s" + (i + 1));
+
+const path = (a, b, bend) => {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+  if (!bend) return `M${a.x},${a.y} L${b.x},${b.y}`;
+  const mx = (a.x + b.x) / 2 - dy / d * bend, my = (a.y + b.y) / 2 + dx / d * bend;
+  return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+};
+const BANDS = { "330": ["#e07b1a", "#e07b1a", "#7a4a1e"], "100": ["#7a4a1e", "#111", "#7a4a1e"], "10k": ["#7a4a1e", "#111", "#e07b1a"] };
+S.forEach(w => {
+  if (w.textOnly) return;
+  if (w.net === "res") {
+    const g = el(resL, "g", { class: "res", "data-id": w.id });
+    el(g, "line", { x1: w.a.x, y1: w.a.y, x2: w.b.x, y2: w.b.y, stroke: "#8d8d8d", "stroke-width": 1.6 });
+    const cx = (w.a.x + w.b.x) / 2, cy = (w.a.y + w.b.y) / 2, ang = Math.atan2(w.b.y - w.a.y, w.b.x - w.a.x) * 180 / Math.PI;
+    const body = el(g, "g", { transform: `translate(${cx} ${cy}) rotate(${ang})` });
+    if (w.res === "cap") el(body, "ellipse", { rx: 7, ry: 6, fill: "var(--cap)", stroke: "#8a6d16", "stroke-width": .6 });
+    else {
+      el(body, "rect", { x: -16, y: -5, width: 32, height: 10, rx: 4.5, fill: "var(--res)", stroke: "#8f7b4f", "stroke-width": .6 });
+      BANDS[w.res].forEach((c, i) => el(body, "rect", { x: -11 + i * 5, y: -5, width: 2.6, height: 10, fill: c }));
+    }
+    el(g, "title").textContent = w.what;
+    g.addEventListener("mouseenter", () => focus(w.id)); g.addEventListener("mouseleave", () => focus(null));
+    g.addEventListener("click", () => toggle(w.id));
+    return;
+  }
+  const col = `var(${NET[w.net][1]})`, g = el(wireL, "g", { class: "wire", "data-id": w.id }), d = path(w.a, w.b, w.bend);
+  el(g, "path", { d, fill: "none", stroke: "var(--card)", "stroke-width": 6.5, "stroke-linecap": "round", opacity: .9 });
+  el(g, "path", { d, class: "core", fill: "none", stroke: col, "stroke-width": w.net === "bare" ? 2.2 : w.net === "v24" || w.net === "spk" ? 3.8 : 3, "stroke-linecap": "round" });
+  el(g, "path", { d, fill: "none", stroke: "transparent", "stroke-width": 12 });
+  [w.a, w.b].forEach(p => el(g, "circle", { cx: p.x, cy: p.y, r: 3.2, fill: col, stroke: "var(--card)", "stroke-width": 1 }));
+  el(g, "title").textContent = `${w.a.name} → ${w.b.name}: ${w.what}`;
+  g.addEventListener("mouseenter", () => focus(w.id)); g.addEventListener("mouseleave", () => focus(null));
+  g.addEventListener("click", () => toggle(w.id));
+});
+
+const legend = document.getElementById("legend");
+Object.values(NET).forEach(([n, c]) => legend.insertAdjacentHTML("beforeend", `<span><i style="background:var(${c})"></i>${n}</span>`));
+
+let done = {};
+try { done = JSON.parse(localStorage.getItem("speaker-solder-done") || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem("speaker-solder-done", JSON.stringify(done)); } catch (e) {} };
+const tbody = document.getElementById("rows");
+let last = 0, n = 0;
+S.forEach(w => {
+  if (w.step !== last) { last = w.step; tbody.insertAdjacentHTML("beforeend", `<tr class="stage"><td colspan="5">${STEPS[w.step][0]}<small>${STEPS[w.step][1]}</small></td></tr>`); }
+  n++;
+  const sw = w.net === "res" ? `<span class="sw" style="background:var(${w.res === "cap" ? "--cap" : "--res"});height:8px;border:1px solid #8f7b4f"></span>` : `<span class="sw" style="background:var(${NET[w.net][1]})"></span>`;
+  tbody.insertAdjacentHTML("beforeend", `<tr data-id="${w.id}"><td><input type="checkbox" id="chk-${w.id}" aria-label="Done step ${n}"></td><td class="n">${n}</td><td class="h">${w.a.name}</td><td class="h">${w.b.name}</td><td>${sw}${w.what}</td></tr>`);
+});
+tbody.querySelectorAll("tr[data-id]").forEach(tr => {
+  const id = tr.dataset.id;
+  tr.addEventListener("mouseenter", () => focus(id)); tr.addEventListener("mouseleave", () => focus(null));
+  tr.querySelector("input").addEventListener("change", e => { done[id] = e.target.checked; save(); paint(); });
+});
+function toggle(id) { done[id] = !done[id]; save(); paint(); }
+function paint() {
+  S.forEach(w => {
+    const on = !!done[w.id], tr = tbody.querySelector(`tr[data-id="${w.id}"]`);
+    tr.classList.toggle("done", on); tr.querySelector("input").checked = on;
+    ov.querySelectorAll(`[data-id="${w.id}"]`).forEach(e => e.classList.toggle("done", on));
+  });
+}
+function focus(id) {
+  ov.classList.toggle("focus", !!id);
+  ov.querySelectorAll(".wire,.res").forEach(e => e.classList.toggle("on", e.dataset.id === id));
+  tbody.querySelectorAll("tr[data-id]").forEach(tr => tr.classList.toggle("on", tr.dataset.id === id));
+}
+paint();
+})();
+</script>

@@ -1,0 +1,24 @@
+# Shared by speaker + hs3 (ESP32-S3-DevKitC-1 N16R8, PCM5102A). Layered on snapclient's sdkconfig.defaults(.esp32s3).
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SNAPSERVER_USE_MDNS=y
+CONFIG_ENABLE_WIFI_PROVISIONING=y
+CONFIG_AUDIO_BOARD_CUSTOM=y
+CONFIG_DAC_PCM5102A=y
+# PCM5102A: SCK <- GPIO17 = real MCLK (256*fs); the BCK-derived PLL (SCK->GND) lost lock and muted the DAC mid-song. XSMT <- GPIO13 (firmware mutes the DAC around starts/resyncs; H3L bridge must be removed)
+CONFIG_MASTER_I2S_MCLK_PIN=17
+CONFIG_MASTER_I2S_BCK_PIN=4
+CONFIG_MASTER_I2S_LRCK_PIN=5
+CONFIG_MASTER_I2S_DATAOUT_PIN=3
+CONFIG_PCM5102A_MUTE_PIN=13
+CONFIG_DAC_I2C_SDA=-1
+CONFIG_DAC_I2C_SCL=-1
+CONFIG_USE_DSP_PROCESSOR=y
+CONFIG_SNAPCLIENT_USE_SOFT_VOL=y
+# no auto light sleep: it stops UART0 RX (Improv over the COM port hangs) and mains-powered anyway
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=n
+# full WiFi TX power: snapclient's defaults reduce it (weak-PSU brownout guard); we run on a wall charger, and the
+# weak-signal resync storms (RSSI -75..-80) need every dB for the uplink ACKs
+CONFIG_ESP_PHY_REDUCE_TX_POWER=n
+
+# web UI (:8000) + browser keep-alives exhausted the default 10 sockets (accept errno 23, 2026-12-03)
+CONFIG_LWIP_MAX_SOCKETS=16

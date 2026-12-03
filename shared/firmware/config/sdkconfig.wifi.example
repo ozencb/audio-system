@@ -1,0 +1,5 @@
+# Copy to sdkconfig.wifi and fill in -> build.sh bakes these in and disables Improv.
+# 2.4 GHz network only. Plain text: keep this file private.
+CONFIG_ENABLE_WIFI_PROVISIONING=n
+CONFIG_WIFI_SSID="your-ssid"
+CONFIG_WIFI_PASSWORD="your-password"

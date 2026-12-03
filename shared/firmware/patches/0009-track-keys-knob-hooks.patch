@@ -1,0 +1,52 @@
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -6,3 +6,5 @@
+                        )
+ 
+ set_source_files_properties(main.c PROPERTIES COMPILE_FLAGS -Wno-implicit-fallthrough)
++# track keys + motor knob (patches/0009): linked here, not in PRIV_REQUIRES, so this patch stays clear of 0001
++target_link_libraries(${COMPONENT_LIB} PRIVATE idf::track_keys idf::motor_knob)
+--- a/main/main.c
++++ b/main/main.c
+@@ -63,6 +63,8 @@
+ #if CONFIG_DAC_TAS5805M
+ #include "tas5805m_settings.h"
+ #endif
++#include "track_keys.h"
++#include "motor_knob.h"
+ 
+ static bool isCachedChunk = false;
+ static uint32_t cachedBlocks = 0;
+@@ -596,6 +598,7 @@
+   scSet->buf_ms = server_settings_message->buffer_ms;
+   scSet->muted = server_settings_message->muted;
+   scSet->volume = server_settings_message->volume;
++  motor_knob_remote_volume(server_settings_message->volume);
+ 
+   if (player_send_snapcast_setting(scSet) != pdPASS) {
+     ESP_LOGE(TAG,
+@@ -1271,6 +1274,14 @@
+ 
+     free(hello_message_serialized);
+     hello_message_serialized = NULL;
++
++    {
++      ip_addr_t peer;
++      u16_t peer_port;
++      if (netconn_peer(lwipNetconn, &peer, &peer_port) == ERR_OK) {
++        track_keys_set_server(ipaddr_ntoa(&peer), mac_address);
++      }
++    }
+ 
+     // init default setting
+     scSet.buf_ms = 500;
+@@ -1419,6 +1430,9 @@
+   board_i2s_pin_t pin_config0;
+   get_i2s_pins(I2S_NUM_0, &pin_config0);
+ 
++  track_keys_init();
++  motor_knob_init();
++
+ #if CONFIG_AUDIO_BOARD_CUSTOM && CONFIG_DAC_ADAU1961
+   // some codecs need i2s mclk for initialization
+ 

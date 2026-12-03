@@ -1,0 +1,25 @@
+diff --git a/components/network_interface/wifi_interface.c b/components/network_interface/wifi_interface.c
+index ae620b6..364ae6e 100644
+--- a/components/network_interface/wifi_interface.c
++++ b/components/network_interface/wifi_interface.c
+@@ -196,8 +196,8 @@ void wifi_start(void) {
+   esp_wifi_netif = esp_netif_create_wifi(WIFI_IF_STA, &esp_netif_config);
+   esp_wifi_set_default_wifi_sta_handlers();
+ 
+-  // esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
+-  //   esp_wifi_set_ps(WIFI_PS_NONE);
++  // no modem sleep: it delivers packets in 100-300 ms bursts, which underruns a short snapcast buffer
++  ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+ 
+ #if ENABLE_WIFI_PROVISIONING
+   /* Start Wi-Fi station */
+@@ -206,7 +206,8 @@ void wifi_start(void) {
+   ESP_ERROR_CHECK(esp_wifi_set_protocol(
+       WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N));
+ 
+-  ESP_ERROR_CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT40));
++  // 20 MHz: far more robust than HT40 on a weak/crowded 2.4 GHz link; snapcast needs ~1 Mbit/s
++  ESP_ERROR_CHECK(esp_wifi_set_bandwidth(WIFI_IF_STA, WIFI_BW_HT20));
+ 
+   wifi_config_t wifi_config;
+   ESP_ERROR_CHECK(esp_wifi_get_config(WIFI_IF_STA, &wifi_config));

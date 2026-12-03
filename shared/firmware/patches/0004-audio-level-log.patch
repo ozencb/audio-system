@@ -1,0 +1,20 @@
+--- a/main/main.c
++++ b/main/main.c
+@@ -457,6 +457,17 @@
+ 
+   pcmChunk.bytes += bytes;
+ 
++  {  // decoded level for the "playing but silent" diagnosis (status_led logs it every 10 s)
++    int32_t peak = 0;
++    for (i = 0; i < frame->header.blocksize; i++) {
++      int32_t l = buffer[0][i] < 0 ? -buffer[0][i] : buffer[0][i];
++      int32_t r = buffer[1][i] < 0 ? -buffer[1][i] : buffer[1][i];
++      if (l > peak) peak = l;
++      if (r > peak) peak = r;
++    }
++    status_led_audio_peak(peak > 32768 ? 32768 : (uint16_t)peak);
++  }
++
+   scSet->chkInFrames = frame->header.blocksize;
+ 
+   return FLAC__STREAM_DECODER_WRITE_STATUS_CONTINUE;

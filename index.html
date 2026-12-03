@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 Multi-Room Audio — Build Guides</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+:root{
+  --bg:#eef0ec; --fg:#1c221f; --muted:#5a655f; --line:#cdd3cc; --card:#fbfbf7; --accent:#c92a2a;
+  --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#141816; --fg:#e3e8e4; --muted:#97a39c; --line:#323a35; --card:#1d2220; --accent:#ff6b6b; color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.55}
+.wrap{max-width:1100px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left,0px)) 60px;display:grid;gap:34px}
+h1{font-family:var(--cond);font-size:2rem;margin:0}
+h2{font-family:var(--cond);font-size:1.3rem;margin:0}
+p{margin:0;max-width:70ch;color:var(--muted)}
+.lede{display:grid;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:700px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#2e3340}
+.body{padding:14px 16px;display:grid;gap:10px;align-content:start}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
+a:hover{border-color:var(--accent);color:var(--accent)}
+li a{font-weight:500}
+li small{display:block;color:var(--muted);font-size:.85rem}
+.meta{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="lede">
+    <h1>ESP32 Multi-Room Audio — Build Guides</h1>
+    <p>Interactive wiring and soldering guides for each device. Parts lists, print files and firmware are in the
+      <a href="README.md">repository README</a>.</p>
+  </header>
+
+  <section class="grid">
+    <article class="card">
+      <img src="speaker/images/speaker.png" alt="Speaker render">
+      <div class="body">
+        <h2>Speaker</h2>
+        <p>Mono 4″ speaker: ESP32-S3, PCM5102A, TPA3116, motorized knob, track keys.</p>
+        <ul>
+          <li><a href="speaker/wiring.html">Soldering guide</a><small>Wire-by-wire build with checks after each stage</small></li>
+          <li><a href="speaker/README.md">Speaker README</a><small>Pin map, enclosure, printing, parts</small></li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="card">
+      <img src="hs3-mixer/images/hs3-mixer.png" alt="HS3 mixer wedge render">
+      <div class="body">
+        <h2>HS3 Mixer Wedge</h2>
+        <p>Stand for Yamaha HS3 with a wireless node and a 3-channel passive mixer.</p>
+        <ul>
+          <li><a href="hs3-mixer/wiring-breadboard.html">Breadboard guide</a><small>Prototype the mixer before soldering</small></li>
+          <li><a href="hs3-mixer/wiring-soldering.html">Soldering guide</a><small>Final build on perfboard</small></li>
+          <li><a href="hs3-mixer/README.md">HS3 mixer README</a><small>Circuit, housing, printing, parts</small></li>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <p class="meta">Shared: <a href="shared/firmware/README.md">firmware</a> · <a href="shared/server/README.md">server</a> · <a href="shared/latency-tools/README.md">latency tools</a></p>
+</main>
+</body>
+</html>

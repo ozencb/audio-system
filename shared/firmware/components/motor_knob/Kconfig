@@ -1,0 +1,28 @@
+menu "Motorized volume knob"
+    config MOTOR_KNOB_ENABLE
+        bool "Motorized pot (wiper on ADC1, DRV8833 motor driver)"
+        default n
+    config MOTOR_KNOB_HAS_MOTOR
+        bool "Motor driver fitted (off: plain volume pot, built-in A taper, no calibration)"
+        default y
+        depends on MOTOR_KNOB_ENABLE
+    config MOTOR_KNOB_GPIO_ADC
+        int "Pot wiper GPIO (ADC1)"
+        default 1
+        depends on MOTOR_KNOB_ENABLE
+    config MOTOR_KNOB_GPIO_IN1
+        int "DRV8833 AIN1 GPIO"
+        default 15
+        depends on MOTOR_KNOB_ENABLE
+    config MOTOR_KNOB_GPIO_IN2
+        int "DRV8833 AIN2 GPIO"
+        default 16
+        depends on MOTOR_KNOB_ENABLE
+    config MOTOR_KNOB_GPIO_SLEEP
+        int "DRV8833 nSLEEP / STBY GPIO (-1 = not wired)"
+        default -1
+        help
+            Leave at -1 when the module pulls STBY up to VM itself (most DRV8833 breakouts do, ~10k):
+            a GPIO can't hold a 5 V pull-up safely, and the driver then just stays awake (~2 mA).
+        depends on MOTOR_KNOB_ENABLE
+endmenu

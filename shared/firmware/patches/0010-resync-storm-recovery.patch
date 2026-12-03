@@ -1,0 +1,29 @@
+--- a/components/lightsnapcast/player.c
++++ b/components/lightsnapcast/player.c
+@@ -1756,6 +1756,7 @@
+           
+           int msgWaiting = uxQueueMessagesWaiting(pcmChkQHdl);
+ 
++          status_led_resync();
+           ESP_LOGW(TAG,
+                    "RESYNCING HARD 1: age %lldus, latency %lldus, free %d, "
+                    "largest block %d, rssi: %d, left in queue %d",
+@@ -2034,6 +2035,7 @@
+                      heap_caps_get_largest_free_block(MALLOC_CAP_32BIT),
+                      msgWaiting, ap.rssi);
+ 
++            status_led_resync();
+             my_gptimer_stop(gptimer);
+ 
+             audio_set_mute(true);
+--- a/components/network_interface/wifi_interface.c
++++ b/components/network_interface/wifi_interface.c
+@@ -212,6 +212,8 @@
+   wifi_config_t wifi_config;
+   ESP_ERROR_CHECK(esp_wifi_get_config(WIFI_IF_STA, &wifi_config));
+   wifi_config.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
++  // sort_method only applies to an all-channel scan; the default fast scan joins the first AP it hears
++  wifi_config.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+ 
+   ESP_ERROR_CHECK(esp_event_handler_register(

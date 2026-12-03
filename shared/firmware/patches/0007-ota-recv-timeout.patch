@@ -1,0 +1,12 @@
+--- a/components/ota_server/ota_server.c
++++ b/components/ota_server/ota_server.c
+@@ -148,6 +148,9 @@
+     close(server_socket);
+     return ESP_FAIL;
+   }
++  // a stalled upload must not hang the (single-shot) OTA server forever: time out -> abort -> reboot
++  struct timeval rcv_to = {.tv_sec = 15, .tv_usec = 0};
++  setsockopt(connect_socket, SOL_SOCKET, SO_RCVTIMEO, &rcv_to, sizeof(rcv_to));
+   /*connection established，now can send/recv*/
+   ESP_LOGI(TAG, "tcp connection established!");
+   return ESP_OK;

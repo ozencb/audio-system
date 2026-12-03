@@ -1,0 +1,433 @@
+<title>HS3 Mixer Breadboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: one wide bench drawing (two breadboards turned sideways, row 1 at left), legend, then a wire-by-wire checklist driven by the same data. */
+:root{
+  --bg:#eef0ec; --fg:#1c221f; --muted:#5a655f; --line:#cdd3cc;
+  --board:#fbfbf7; --board-edge:#d3d8d0; --hole:#5c6660; --gap:#e6e9e2;
+  --pcb:#23272b; --pcb-fg:#e9ecea; --dac:#5d3f8c; --pot:#3b4146; --res:#e6d3a8;
+  --w-gnd:#262b28; --w-5v:#e03434; --w-33:#ee8a17; --w-bck:#9257de; --w-lck:#1f9e57; --w-din:#2c78dc;
+  --w-l:#0d9fae; --w-r:#dc4596; --w-mono:#a3752a; --w-led:#b99a00;
+  --rail-red:#d84a4a; --rail-blue:#3b6fd1; --hl:#ffd54a;
+  --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141816; --fg:#e3e8e4; --muted:#97a39c; --line:#323a35;
+  --board:#252a27; --board-edge:#3a423d; --hole:#a8b3ac; --gap:#1d2220;
+  --pcb:#0c0e10; --pcb-fg:#dfe4e1; --dac:#6e4da3; --pot:#59616a; --res:#cbb88d;
+  --w-gnd:#d9dfdb; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141816; --fg:#e3e8e4; --muted:#97a39c; --line:#323a35;
+  --board:#252a27; --board-edge:#3a423d; --hole:#a8b3ac; --gap:#1d2220;
+  --pcb:#0c0e10; --pcb-fg:#dfe4e1; --dac:#6e4da3; --pot:#59616a; --res:#cbb88d;
+  --w-gnd:#d9dfdb; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1{font-family:var(--cond);font-size:2rem;margin:0;letter-spacing:.01em;text-wrap:balance}
+h2{font-family:var(--cond);font-size:1.25rem;margin:0 0 10px}
+p{margin:0;max-width:68ch}
+.lede{display:grid;gap:8px}
+.lede p{color:var(--muted)}
+.assume{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.assume{grid-template-columns:1fr}}
+.assume div{border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.assume div>b:first-child{display:block;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:var(--board);color:var(--fg);border-radius:20px;padding:5px 14px;cursor:pointer}
+.controls button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.controls button:focus-visible,td input:focus-visible{outline:2px solid var(--w-din);outline-offset:2px}
+.controls span{color:var(--muted);font-size:.85rem;margin-left:6px}
+figure{margin:0}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--gap)}
+svg#bench{display:block;width:100%;min-width:900px;height:auto}
+figcaption{color:var(--muted);font-size:.88rem;margin-top:8px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:22px;height:4px;border-radius:2px;display:inline-block}
+#bench .wire{cursor:pointer}
+#bench.focus .wire:not(.on),#bench.focus .res:not(.on){opacity:.12}
+#bench .wire.on .core{stroke-width:4.5}
+#bench .wire.done .core{stroke-dasharray:2 3}
+#bench .stagehide{display:none}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+.tablewrap{overflow-x:auto}
+th{text-align:left;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.h{font-family:var(--mono);font-size:.84rem;white-space:nowrap}
+td.n{font-variant-numeric:tabular-nums;color:var(--muted);font-family:var(--mono)}
+tr.on td{background:color-mix(in srgb,var(--hl) 28%,transparent)}
+tr.done td:not(:first-child){color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+tr.stage td{font-family:var(--cond);font-weight:600;font-size:1rem;padding-top:18px;border-bottom:2px solid var(--fg)}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.checks{display:grid;gap:8px;padding-left:20px;margin:0;max-width:80ch}
+.warn{border-left:3px solid var(--w-5v);padding:8px 12px;background:color-mix(in srgb,var(--w-5v) 8%,transparent);max-width:80ch}
+@media (prefers-reduced-motion:no-preference){#bench .wire,#bench .res{transition:opacity .15s}}
+</style>
+
+<div class="wrap">
+  <header class="lede">
+    <h1>HS3 Mixer Breadboard</h1>
+    <p>Two of your three breadboards, drawn turned sideways: row 1 on the left, column <b>j</b> at the top, column <b>a</b> at the bottom. Board 1 holds the ESP32-S3, the PCM5102A and the optional status LED. Board 2 is the passive mixer: three pots, six 10 kΩ resistors and the two audio buses. The jacks hang off board 2 on wires. Board 3 isn't needed.</p>
+    <p>Hover or tap a wire to highlight it and its row in the list. Tick wires off as you place them.</p>
+  </header>
+
+  <section class="assume" aria-label="Assumptions to check before you start">
+    <div><b>ESP32 fit</b>The DevKitC header rows are 0.9″ apart: J1 lands in column <b>h</b>, J3 in column <b>a</b>, and the PCB covers b–g. Only holes i and j stay free, so every ESP32 wire goes into column j. Turn the board so USB faces row 1. Check the GND / 5V / 3V3 labels on your PCB against the drawing.</div>
+    <div><b>Pots straddle the gap</b>One gang goes in column e and the other in column f. This is the only way all six pins land in separate strips. Putting both pin rows on the same side of the gap shorts L to R. If your pins are 2.5 mm apart rather than 5 mm, use consecutive rows and keep the same order.</div>
+    <div><b>DAC pin order</b>The drawing uses the common purple board: VIN, GND, LCK, DIN, BCK, SCK. If your silkscreen reads differently, keep the wires on the labels, not the rows. Its body hangs over the left half of board 1. Nothing is plugged in under it.</div>
+    <div><b>Rails</b>Inner rail = red (+), outer = blue (−). On board 2 the red rails carry audio (BUS L, BUS R), not power. If your rail colours are the other way round, keep the roles. Some 60-row boards split their rails at row 30: beep them through, and bridge them if they're split.</div>
+  </section>
+
+  <div class="controls" role="group" aria-label="Show build stage">
+    <button type="button" data-stage="all" aria-pressed="true">Everything</button>
+    <button type="button" data-stage="A" aria-pressed="false">A · Passive mixer</button>
+    <button type="button" data-stage="B" aria-pressed="false">B · ESP32 + DAC</button>
+    <button type="button" data-stage="C" aria-pressed="false">C · Status LED (optional)</button>
+    <span id="count"></span>
+  </div>
+
+  <figure>
+    <div class="scroll"><svg id="bench" role="img" aria-label="Breadboard layout: ESP32-S3 and PCM5102A on board 1 feed the W pot on board 2; PC and guitar jacks feed their pots; every wiper goes through 10 kilohms to BUS L or BUS R, which drive the OUT jack."></svg></div>
+    <figcaption>Each coloured line is one jumper wire, dotted at both ends where it goes into a hole. Beige bodies with colour bands are resistors. A ticked wire turns dashed. The DAC's L and R pads drive the W pot, and every pot wiper feeds a bus rail through 10 kΩ. The OUT jack sleeve and both GND rails are the ground point everything returns to.</figcaption>
+  </figure>
+
+  <div class="legend" id="legend"></div>
+
+  <section>
+    <h2>Find the jack legs</h2>
+    <p>The jacks aren't labelled, so find each leg with a multimeter on beep and a cable plugged in. Mark each leg with a pen as you find it. The drawing shows them in a fixed order; use your own markings, not the drawing's leg positions.</p>
+    <ol class="checks">
+      <li><b>3.5 mm, 5 legs</b> (PC IN and OUT). Plug a cable in. Plug tip → the leg that beeps = <b>T</b>. Plug ring (middle band) → <b>R</b>. Plug sleeve (base) → <b>S</b>. The two legs left over are <b>switch legs</b>: pull the cable out and each one beeps to T or R (that's the pair you saw). Plug the cable in again and they open. Leave both unconnected.</li>
+      <li><b>6.35 mm, 4 legs</b> (GUITAR IN). Plug a cable in. Plug tip → <b>T</b>. Plug sleeve → <b>S</b>. Pull the cable out, and the leg that now beeps to T = <b>Tsw</b> (tip switch). Wire it to GND, so an empty input is grounded. The fourth leg is either a second sleeve leg (always beeps to S) or a sleeve switch. Leave it unconnected.</li>
+      <li>If a leg beeps to the plug only while it's half-inserted, ignore that reading. Test with the plug fully in.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Before you plug in USB</h2>
+    <ol class="checks">
+      <li>With a multimeter on beep: <b>B1 j2 (5V)</b> to <b>B1 j1 (GND)</b> must <b>not</b> beep.</li>
+      <li><b>B2 b8</b> to <b>B2 i8</b>, <b>b24</b> to <b>i24</b>, <b>a22</b> to <b>j22</b> must <b>not</b> beep. If they do, a pot is shorting L to R.</li>
+      <li>Each pot: with the knob fully clockwise, the wiper row should read ≈0 Ω to the signal-end row. If it reads ≈0 to the GND end instead, the pot is backwards: swap the GND and signal wires on that gang.</li>
+      <li>DAC back pads: <b>XSMT</b> must read 3.3 V once powered (pad 3 bridged to H). FLT, DEMP and FMT pads bridge to L. Many boards ship this way already.</li>
+      <li>HS3 volume at minimum and all three knobs at zero before plugging OUT in.</li>
+    </ol>
+  </section>
+
+  <p class="warn">Power the ESP32 from a USB charger, not the Mac, once you start listening for noise. The guitar jack's switch lug grounds the input when no cable is in, so an unplugged guitar input stays silent.</p>
+
+  <section>
+    <h2>Wire list</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>✓</th><th>#</th><th>From</th><th>To</th><th>What it does</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</div>
+
+<script>
+(() => {
+const P = 16, OX = 104, NS = "http://www.w3.org/2000/svg";
+const B1Y = 30, B2Y = 470, W = OX + 59 * P + 70, H = 930;
+const svg = document.getElementById("bench");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+const geo = oy => {
+  const g = { TO: oy + 20, TI: oy + 20 + P };
+  g.j = g.TI + 1.7 * P;
+  "jihgf".split("").forEach((c, i) => g[c] = g.j + i * P);
+  g.e = g.f + 2.2 * P;
+  "edcba".split("").forEach((c, i) => g[c] = g.e + i * P);
+  g.BI = g.a + 1.7 * P; g.BO = g.BI + P; g.bottom = g.BO + 20; g.top = oy;
+  return g;
+};
+const G = { 1: geo(B1Y), 2: geo(B2Y) };
+const x = r => OX + (r - 1) * P;
+const hole = (b, c, r) => ({ x: x(r), y: G[b][c], b, c, r });
+
+const RAIL = {
+  1: { TO: ["GND", "--w-gnd"], TI: ["3V3", "--w-33"], BI: ["unused", ""], BO: ["unused", ""] },
+  2: { TO: ["GND", "--w-gnd"], TI: ["BUS R", "--w-r"], BI: ["BUS L", "--w-l"], BO: ["GND", "--w-gnd"] },
+};
+const RAILPOS = { TO: "top outer", TI: "top inner", BI: "bottom inner", BO: "bottom outer" };
+const isRail = c => c.length === 2;
+const holeName = h => h.name || (isRail(h.c) ? `B${h.b} ${RAIL[h.b][h.c][0]} rail · ${RAILPOS[h.c]}` : `B${h.b} ${h.c}${h.r}`);
+
+const el = (tag, attrs = {}, parent = svg) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e); return e;
+};
+const txt = (s, attrs, parent) => { const t = el("text", attrs, parent); t.textContent = s; return t; };
+
+// ---------- boards ----------
+function drawBoard(b) {
+  const g = G[b], grp = el("g");
+  el("rect", { x: OX - 34, y: g.top, width: 59 * P + 68, height: g.bottom - g.top, rx: 8, fill: "var(--board)", stroke: "var(--board-edge)", "stroke-width": 1.5 }, grp);
+  el("rect", { x: OX - 30, y: g.f + 0.75 * P, width: 59 * P + 60, height: 0.7 * P, fill: "var(--gap)" }, grp);
+  [["TI", "--rail-red", -0.55], ["TO", "--rail-blue", -0.55], ["BI", "--rail-red", 0.55], ["BO", "--rail-blue", 0.55]].forEach(([c, col, off]) => {
+    el("line", { x1: OX - 24, x2: x(60) + 24, y1: g[c] + off * P * (c === "TO" || c === "BO" ? 1 : 1) * (c[0] === "T" ? 1 : 1), y2: g[c] + off * P, stroke: `var(${col})`, "stroke-width": 1.2, opacity: .7 }, grp);
+  });
+  for (let r = 1; r <= 60; r++) {
+    for (const c of "abcdefghij") el("rect", { x: x(r) - 2.6, y: g[c] - 2.6, width: 5.2, height: 5.2, rx: 1, fill: "var(--hole)", opacity: .35 }, grp);
+    for (const c of ["TO", "TI", "BI", "BO"]) el("rect", { x: x(r) - 2.6, y: g[c] - 2.6, width: 5.2, height: 5.2, rx: 1, fill: "var(--hole)", opacity: .35 }, grp);
+    if (r === 1 || r % 5 === 0) {
+      txt(r, { x: x(r), y: g.TI + 0.95 * P, "text-anchor": "middle", "font-size": 8.5, fill: "var(--muted)", "font-family": "var(--mono)" }, grp);
+      txt(r, { x: x(r), y: g.BI - 0.62 * P, "text-anchor": "middle", "font-size": 8.5, fill: "var(--muted)", "font-family": "var(--mono)" }, grp);
+    }
+  }
+  for (const c of "abcdefghij") txt(c, { x: OX - 20, y: g[c] + 3.5, "text-anchor": "middle", "font-size": 10, fill: "var(--muted)", "font-family": "var(--mono)" }, grp);
+  for (const c of ["TO", "TI", "BI", "BO"]) {
+    const [name, col] = RAIL[b][c];
+    txt(name, { x: x(60) + 30, y: g[c] + 3.5, "font-size": 9.5, "font-weight": 600, fill: col ? `var(${col})` : "var(--muted)", "font-family": "var(--mono)", opacity: col ? 1 : .6 }, grp);
+  }
+  txt(`BOARD ${b}`, { x: OX - 34, y: g.top - 8, "font-size": 12, "font-weight": 600, "letter-spacing": ".08em", fill: "var(--fg)", "font-family": "var(--cond)" }, grp);
+}
+drawBoard(1); drawBoard(2);
+txt("ESP32 + DAC + LED", { x: OX + 40, y: G[1].top - 8, "font-size": 11, fill: "var(--muted)" });
+txt("passive 3-channel mixer · no power on this board", { x: OX + 40, y: G[2].top - 8, "font-size": 11, fill: "var(--muted)" });
+
+// ---------- components ----------
+const comp = el("g");
+const pin = (h, fill = "#c9b26a") => el("rect", { x: h.x - 3.4, y: h.y - 3.4, width: 6.8, height: 6.8, rx: 1, fill, stroke: "#6b5a22", "stroke-width": .6 }, comp);
+
+// ESP32-S3 DevKitC-1, rotated 180° (USB toward row 1, J1 in column h)
+{
+  const g = G[1];
+  el("rect", { x: x(1) - 1.6 * P, y: g.h - 0.55 * P, width: 23.6 * P, height: (g.a - g.h) + 1.1 * P, rx: 4, fill: "var(--pcb)" }, comp);
+  el("rect", { x: x(1) - 2.5 * P, y: g.g + 0.2 * P, width: 1.3 * P, height: 1.4 * P, rx: 2, fill: "#9aa1a8" }, comp);
+  el("rect", { x: x(1) - 2.5 * P, y: g.c - 0.2 * P, width: 1.3 * P, height: 1.4 * P, rx: 2, fill: "#9aa1a8" }, comp);
+  txt("USB-C", { x: x(1) - 3 * P, y: g.g + 1.2 * P, "font-size": 8, fill: "var(--muted)", "text-anchor": "end" }, comp);
+  txt("COM", { x: x(1) - 3 * P, y: g.c + 0.75 * P, "font-size": 8, fill: "var(--muted)", "text-anchor": "end" }, comp);
+  el("rect", { x: x(14), y: g.f - 0.2 * P, width: 7.6 * P, height: 5.6 * P, rx: 2, fill: "#3a4047", stroke: "#6c747c", "stroke-width": .8 }, comp);
+  txt("ESP32-S3 N16R8", { x: x(17.8), y: g.e + 0.2 * P, "text-anchor": "middle", "font-size": 10.5, fill: "var(--pcb-fg)", "font-weight": 600 }, comp);
+  txt("antenna →", { x: x(21.6), y: g.c + 0.3 * P, "text-anchor": "end", "font-size": 8.5, fill: "var(--pcb-fg)", opacity: .7 }, comp);
+  const J1 = ["GND","5V","14","13","12","11","10","9","46","3","8","18","17","16","15","7","6","5","4","RST","3V3","3V3"];
+  const J3 = ["GND","GND","19","20","21","47","48","45","0","35","36","37","38","39","40","41","42","2","1","RX","TX","GND"];
+  const used = { 1: 1, 2: 1, 6: 1, 7: 1, 16: 1, 17: 1, 18: 1, 19: 1, 22: 1 };
+  J1.forEach((n, i) => {
+    const h = hole(1, "h", i + 1); pin(h);
+    txt(n, { x: h.x, y: g.g + 6, "text-anchor": "middle", "font-size": n.length > 2 ? 6.4 : 7.6, fill: used[i + 1] ? "#ffd54a" : "var(--pcb-fg)", "font-family": "var(--mono)", "font-weight": used[i + 1] ? 600 : 400 }, comp);
+  });
+  J3.forEach((n, i) => {
+    const h = hole(1, "a", i + 1); pin(h, "#8e8a7a");
+    txt(n, { x: h.x, y: g.b + 2, "text-anchor": "middle", "font-size": 6.4, fill: "var(--pcb-fg)", opacity: .55, "font-family": "var(--mono)" }, comp);
+  });
+  txt("J1", { x: x(22) + 1.2 * P, y: g.h + 3, "font-size": 8, fill: "var(--pcb-fg)" }, comp);
+  txt("J3", { x: x(22) + 1.2 * P, y: g.a + 3, "font-size": 8, fill: "var(--pcb-fg)" }, comp);
+}
+
+// PCM5102A, header in column f rows 30–35, body hangs over the left half
+const DAC = ["VIN", "GND", "LCK", "DIN", "BCK", "SCK"];
+const PAD = {};
+{
+  const g = G[1];
+  const bx = x(28.4), bw = 8.2 * P, by = g.f - 0.7 * P, bh = (g.BO - g.f) + 2.6 * P;
+  el("rect", { x: bx, y: by, width: bw, height: bh, rx: 3, fill: "var(--dac)", opacity: .9 }, comp);
+  DAC.forEach((n, i) => {
+    const h = hole(1, "f", 30 + i); pin(h);
+    txt(n, { x: h.x, y: g.e + 0.1 * P, "text-anchor": "middle", "font-size": 7, fill: "#fff", "font-family": "var(--mono)", transform: `rotate(-90 ${h.x} ${g.e + 0.1 * P})`, dy: 2.5 }, comp);
+  });
+  txt("PCM5102A", { x: bx + bw / 2, y: g.b + 0.4 * P, "text-anchor": "middle", "font-size": 10.5, "font-weight": 600, fill: "#fff" }, comp);
+  txt("body over left half", { x: bx + bw / 2, y: g.b + 1.3 * P, "text-anchor": "middle", "font-size": 8, fill: "#fff", opacity: .8 }, comp);
+  el("rect", { x: x(34), y: by + bh - 1.5 * P, width: 2.4 * P, height: 1.4 * P, rx: 2, fill: "#1b1b1b" }, comp);
+  txt("3.5 mm", { x: x(35.2), y: by + bh + 9, "text-anchor": "middle", "font-size": 7.5, fill: "var(--muted)" }, comp);
+  [["L", 30.2], ["G", 31.4], ["R", 32.6]].forEach(([n, r]) => {
+    const p = { x: x(r), y: by + bh - 0.75 * P, name: `DAC ${n === "G" ? "AGND" : n} pad` };
+    el("circle", { cx: p.x, cy: p.y, r: 3.6, fill: "#c9b26a", stroke: "#6b5a22", "stroke-width": .6 }, comp);
+    txt(n, { x: p.x, y: p.y - 6, "text-anchor": "middle", "font-size": 7.5, fill: "#fff", "font-weight": 600 }, comp);
+    PAD[n] = p;
+  });
+  txt("output pads", { x: x(31.4), y: by + bh - 2.1 * P, "text-anchor": "middle", "font-size": 7.5, fill: "#fff", opacity: .85 }, comp);
+}
+
+// Status LED (common anode) in column h rows 50–53
+{
+  const g = G[1];
+  el("rect", { x: x(50) - 0.6 * P, y: g.h - 1.4 * P, width: 4.2 * P, height: 1.1 * P, rx: 6, fill: "#e8e8e8", stroke: "#b5b5b5" }, comp);
+  txt("RGB LED · long leg = +", { x: x(51.5), y: g.h - 1.6 * P, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" }, comp);
+  ["R", "+", "G", "B"].forEach((n, i) => {
+    const h = hole(1, "h", 50 + i); pin(h, "#cfcfcf");
+    txt(n, { x: h.x, y: g.h - 0.55 * P, "text-anchor": "middle", "font-size": 7.5, fill: "#333", "font-weight": 600 }, comp);
+  });
+}
+
+// Pots straddling the centre gap: gang L in column e, gang R in column f
+const POTS = [["W", 4, "Wireless"], ["PC", 20, "PC"], ["GTR", 36, "Guitar"]];
+POTS.forEach(([n, r0, long]) => {
+  const g = G[2], cy = (g.e + g.f) / 2;
+  el("circle", { cx: x(r0 + 2), cy, r: 3.3 * P, fill: "var(--pot)", opacity: .32 }, comp);
+  el("circle", { cx: x(r0 + 2), cy, r: 1.3 * P, fill: "var(--pot)", opacity: .55 }, comp);
+  txt(n, { x: x(r0 + 2), y: cy + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "var(--bg)" }, comp);
+  [0, 2, 4].forEach(d => { pin(hole(2, "e", r0 + d)); pin(hole(2, "f", r0 + d)); });
+  [["gnd", 0], ["wiper", 2], ["in", 4]].forEach(([lab, d]) => {
+    txt(lab, { x: x(r0 + d), y: g.e + 1.05 * P, "text-anchor": "middle", "font-size": 7, fill: "var(--muted)", "font-family": "var(--mono)" }, comp);
+    txt(lab, { x: x(r0 + d), y: g.f - 0.62 * P, "text-anchor": "middle", "font-size": 7, fill: "var(--muted)", "font-family": "var(--mono)" }, comp);
+  });
+  txt(`${long} pot · 10k dual`, { x: x(r0 + 2), y: g.c + 3, "text-anchor": "middle", "font-size": 8.5, fill: "var(--muted)" }, comp);
+});
+txt("L gang", { x: x(13), y: G[2].e + 3, "font-size": 8, fill: "var(--w-l)", "font-weight": 600 }, comp);
+txt("R gang", { x: x(13), y: G[2].f + 3, "font-size": 8, fill: "var(--w-r)", "font-weight": 600 }, comp);
+
+// Jacks (off-board, soldered leads)
+const LUG = {};
+function jack(id, cx, title, sub, lugs) {
+  const y = 820, w = 26 * lugs.length + 22, NC = ["Rsw", "S2"];
+  el("rect", { x: cx - w / 2, y, width: w, height: 40, rx: 5, fill: "var(--pot)", opacity: .85 }, comp);
+  txt(title, { x: cx, y: y + 58, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "var(--fg)" }, comp);
+  txt(sub, { x: cx, y: y + 72, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" }, comp);
+  lugs.forEach((n, i) => {
+    const lx = cx - w / 2 + 24 + i * 26;
+    const nc = NC.includes(n) || (n === "Tsw" && id !== "GTR");
+    el("rect", { x: lx - 4, y: y - 6, width: 8, height: 12, rx: 1.5, fill: nc ? "#8a8a8a" : "#c9b26a", stroke: "#6b5a22", "stroke-width": .6, opacity: nc ? .6 : 1 }, comp);
+    txt(n, { x: lx, y: y + 24, "text-anchor": "middle", "font-size": 8.5, fill: "#fff", "font-family": "var(--mono)", opacity: nc ? .6 : 1 }, comp);
+    if (nc) txt("n/c", { x: lx, y: y - 10, "text-anchor": "middle", "font-size": 7.5, fill: "var(--muted)" }, comp);
+    LUG[`${id}.${n}`] = { x: lx, y: y - 4, name: `${title} ${({ T: "tip", R: "ring", S: "sleeve", Tsw: "tip-switch leg" })[n]}` };
+  });
+}
+jack("PC", x(23), "PC IN · 3.5 mm", "from the PC headphone out", ["T", "Tsw", "R", "Rsw", "S"]);
+jack("GTR", x(39.5), "GUITAR IN · 6.35 mm", "from guitar amp LINE OUT", ["T", "Tsw", "S", "S2"]);
+jack("OUT", x(53), "OUT · 3.5 mm", "to HS3 LINE 2 (RCA cable)", ["T", "Tsw", "R", "Rsw", "S"]);
+
+// ---------- wires + resistors (single source for drawing + checklist) ----------
+const h1 = (c, r) => hole(1, c, r), h2 = (c, r) => hole(2, c, r);
+const NET = {
+  gnd: ["GND", "--w-gnd"], v5: ["5 V", "--w-5v"], v33: ["3.3 V", "--w-33"],
+  bck: ["I2S BCK", "--w-bck"], lck: ["I2S LCK", "--w-lck"], din: ["I2S DIN", "--w-din"],
+  l: ["Audio L", "--w-l"], r: ["Audio R", "--w-r"], mono: ["Guitar (mono → L+R)", "--w-mono"], led: ["LED cathode", "--w-led"],
+};
+const RES = { "10k": ["#7a4a1e", "#111", "#e07b1a"], "330": ["#e07b1a", "#e07b1a", "#7a4a1e"], "100": ["#7a4a1e", "#111", "#7a4a1e"] };
+
+const S = [];
+const add = (stage, net, a, b, what, opt = {}) => S.push({ stage, net, a, b, what, ...opt });
+const R = (stage, val, a, b, what) => S.push({ stage, net: "res", res: val, a, b, what });
+
+// Stage A — passive mixer on board 2
+add("A", "gnd", h2("BO", 58), h2("TO", 58), "Joins the bottom and top GND rails of board 2.", { bend: 0 });
+POTS.forEach(([n, r0, long]) => {
+  add("A", "gnd", h2("a", r0), h2("BO", r0), `${long} pot, L gang end → GND.`, { bend: 0 });
+  add("A", "gnd", h2("j", r0), h2("TO", r0), `${long} pot, R gang end → GND.`, { bend: 0 });
+  R("A", "10k", h2("a", r0 + 2), h2("BI", r0 + 3), `10 kΩ: ${long} L wiper → BUS L.`);
+  R("A", "10k", h2("j", r0 + 2), h2("TI", r0 + 3), `10 kΩ: ${long} R wiper → BUS R.`);
+});
+add("A", "l", LUG["PC.T"], h2("b", 24), "PC left → PC pot L input.", { bend: -40 });
+add("A", "r", LUG["PC.R"], h2("i", 24), "PC right → PC pot R input (passes over the board).", { bend: 70 });
+add("A", "gnd", LUG["PC.S"], h2("BO", 27), "PC jack sleeve → GND.", { bend: 0 });
+add("A", "mono", LUG["GTR.T"], h2("b", 40), "Guitar signal → GTR pot L input.", { bend: -30 });
+add("A", "mono", h2("a", 40), h2("j", 40), "Bridges guitar to the R gang too (mono to both sides). Route it around the pot body.", { bend: 120 });
+add("A", "gnd", LUG["GTR.Tsw"], h2("BO", 44), "Switch lug → GND, which silences the input when nothing is plugged in.", { bend: 0 });
+add("A", "gnd", LUG["GTR.S"], h2("BO", 42), "Guitar jack sleeve → GND.", { bend: 20 });
+add("A", "l", h2("BI", 52), LUG["OUT.T"], "BUS L → OUT tip.", { bend: 20 });
+add("A", "r", h2("TI", 54), LUG["OUT.R"], "BUS R → OUT ring (passes over the board).", { bend: -70 });
+add("A", "gnd", h2("BO", 56), LUG["OUT.S"], "OUT sleeve → GND. This is the star ground point.", { bend: 0 });
+
+// Stage B — ESP32 + DAC on board 1, DAC output into W pot
+add("B", "gnd", h1("j", 1), h1("TO", 3), "ESP32 GND → board 1 GND rail.", { bend: 0 });
+add("B", "v33", h1("j", 22), h1("TI", 24), "ESP32 3V3 → board 1 3V3 rail.", { bend: 0 });
+add("B", "v5", h1("j", 2), h1("i", 30), "ESP32 5V → DAC VIN.", { bend: 34 });
+add("B", "bck", h1("j", 19), h1("i", 34), "GPIO4 → DAC BCK.", { bend: 30 });
+add("B", "lck", h1("j", 18), h1("i", 32), "GPIO5 → DAC LCK.", { bend: 24 });
+add("B", "din", h1("j", 17), h1("i", 33), "GPIO6 → DAC DIN.", { bend: 18 });
+add("B", "gnd", h1("j", 31), h1("TO", 31), "DAC GND → GND rail.", { bend: 0 });
+add("B", "gnd", h1("j", 35), h1("TO", 36), "DAC SCK → GND (use the internal PLL, no MCLK).", { bend: 0 });
+add("B", "l", PAD.L, h2("b", 8), "DAC L → W pot L input (between boards).", { bend: 60 });
+add("B", "r", PAD.R, h2("i", 8), "DAC R → W pot R input (between boards).", { bend: 40 });
+add("B", "gnd", PAD.G, h2("BO", 11), "DAC AGND → board 2 GND. This is the only ground link between the boards.", { bend: 50 });
+
+// Stage C — status LED (optional; firmware drives it later)
+add("C", "v33", h1("j", 51), h1("TI", 51), "LED common anode (long leg) → 3V3 rail.", { bend: 0 });
+R("C", "330", h1("g", 50), h1("d", 50), "330 Ω across the gap: red cathode.");
+R("C", "100", h1("g", 52), h1("d", 52), "100 Ω across the gap: green cathode.");
+R("C", "100", h1("g", 53), h1("d", 53), "100 Ω across the gap: blue cathode.");
+add("C", "led", h1("c", 50), h1("j", 16), "Red → GPIO7.", { bend: -30 });
+add("C", "led", h1("c", 52), h1("j", 7), "Green → GPIO10.", { bend: -40 });
+add("C", "led", h1("c", 53), h1("j", 6), "Blue → GPIO11.", { bend: -50 });
+
+S.forEach((w, i) => w.id = "w" + (i + 1));
+
+const resLayer = el("g"), wireLayer = el("g");
+function wirePath(a, b, bend) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+  if (bend === 0) return `M${a.x},${a.y} L${b.x},${b.y}`;
+  const k = bend ?? Math.min(60, d * .18);
+  const mx = (a.x + b.x) / 2 - dy / d * k, my = (a.y + b.y) / 2 + dx / d * k;
+  return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+}
+S.forEach(w => {
+  if (w.net === "res") {
+    const g = el("g", { class: "res", "data-id": w.id }, resLayer);
+    const dx = w.b.x - w.a.x, dy = w.b.y - w.a.y, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    const cx = (w.a.x + w.b.x) / 2, cy = (w.a.y + w.b.y) / 2, L = Math.min(30, d * .62);
+    el("line", { x1: w.a.x, y1: w.a.y, x2: w.b.x, y2: w.b.y, stroke: "#8d8d8d", "stroke-width": 1.6 }, g);
+    const body = el("g", { transform: `translate(${cx} ${cy}) rotate(${ang})` }, g);
+    el("rect", { x: -L / 2, y: -4.5, width: L, height: 9, rx: 4, fill: "var(--res)", stroke: "#8f7b4f", "stroke-width": .6 }, body);
+    RES[w.res].forEach((c, i) => el("rect", { x: -L / 2 + 4 + i * 4.4, y: -4.5, width: 2.4, height: 9, fill: c }, body));
+    el("rect", { x: L / 2 - 6, y: -4.5, width: 2.4, height: 9, fill: "#c8a24a" }, body);
+    [w.a, w.b].forEach(p => el("circle", { cx: p.x, cy: p.y, r: 2.4, fill: "#8d8d8d" }, g));
+    g.addEventListener("mouseenter", () => focus(w.id)); g.addEventListener("mouseleave", () => focus(null));
+    return;
+  }
+  const g = el("g", { class: "wire", "data-id": w.id }, wireLayer);
+  const d = wirePath(w.a, w.b, w.bend);
+  el("path", { d, fill: "none", stroke: "var(--board)", "stroke-width": 6.5, "stroke-linecap": "round", opacity: .9 }, g);
+  el("path", { d, class: "core", fill: "none", stroke: `var(${NET[w.net][1]})`, "stroke-width": 3, "stroke-linecap": "round" }, g);
+  el("path", { d, fill: "none", stroke: "transparent", "stroke-width": 12 }, g);
+  [w.a, w.b].forEach(p => el("circle", { cx: p.x, cy: p.y, r: 3.4, fill: `var(${NET[w.net][1]})`, stroke: "var(--board)", "stroke-width": 1.2 }, g));
+  const t = el("title", {}, g); t.textContent = `${holeName(w.a)} → ${holeName(w.b)}: ${w.what}`;
+  g.addEventListener("mouseenter", () => focus(w.id)); g.addEventListener("mouseleave", () => focus(null));
+  g.addEventListener("click", () => toggleDone(w.id));
+});
+
+// ---------- legend + table ----------
+const legend = document.getElementById("legend");
+Object.values(NET).forEach(([n, c]) => legend.insertAdjacentHTML("beforeend", `<span><i style="background:var(${c})"></i>${n}</span>`));
+legend.insertAdjacentHTML("beforeend", `<span><i style="background:var(--res);height:8px;width:18px;border:1px solid #8f7b4f"></i>Resistor (10k = brown-black-orange · 330 = orange-orange-brown · 100 = brown-black-brown)</span>`);
+
+let done = {};
+try { done = JSON.parse(localStorage.getItem("mixer-bb-done") || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem("mixer-bb-done", JSON.stringify(done)); } catch (e) {} };
+
+const tbody = document.getElementById("rows");
+const STAGES = { A: "Stage A · Passive mixer (board 2 + jacks, no power needed)", B: "Stage B · ESP32 + DAC (board 1, DAC output into the W pot)", C: "Stage C · Status LED (optional, lights up once its firmware exists)" };
+let last = null, n = 0;
+S.forEach(w => {
+  if (w.stage !== last) { tbody.insertAdjacentHTML("beforeend", `<tr class="stage" data-stage="${w.stage}"><td colspan="5">${STAGES[w.stage]}</td></tr>`); last = w.stage; }
+  n++;
+  const sw = w.net === "res" ? `<span class="sw" style="background:var(--res);height:8px;border:1px solid #8f7b4f"></span>${w.res}Ω` : `<span class="sw" style="background:var(${NET[w.net][1]})"></span>${NET[w.net][0]}`;
+  tbody.insertAdjacentHTML("beforeend", `<tr data-id="${w.id}" data-stage="${w.stage}">
+    <td><input type="checkbox" id="chk-${w.id}" aria-label="Placed wire ${n}"></td>
+    <td class="n">${n}</td><td class="h">${holeName(w.a)}</td><td class="h">${holeName(w.b)}</td>
+    <td>${sw} · ${w.what}</td></tr>`);
+});
+tbody.querySelectorAll("tr[data-id]").forEach(tr => {
+  const id = tr.dataset.id, cb = tr.querySelector("input");
+  tr.addEventListener("mouseenter", () => focus(id)); tr.addEventListener("mouseleave", () => focus(null));
+  cb.addEventListener("change", () => { done[id] = cb.checked; save(); paintDone(); });
+});
+function toggleDone(id) { done[id] = !done[id]; save(); paintDone(); }
+function paintDone() {
+  let c = 0;
+  S.forEach(w => {
+    const on = !!done[w.id]; if (on) c++;
+    const tr = tbody.querySelector(`tr[data-id="${w.id}"]`); tr.classList.toggle("done", on); tr.querySelector("input").checked = on;
+    svg.querySelectorAll(`[data-id="${w.id}"]`).forEach(e => e.classList.toggle("done", on));
+  });
+  document.getElementById("count").textContent = `${c} of ${S.length} placed`;
+}
+function focus(id) {
+  svg.classList.toggle("focus", !!id);
+  svg.querySelectorAll(".wire,.res").forEach(e => e.classList.toggle("on", e.dataset.id === id));
+  tbody.querySelectorAll("tr[data-id]").forEach(tr => tr.classList.toggle("on", tr.dataset.id === id));
+}
+document.querySelectorAll(".controls button").forEach(btn => btn.addEventListener("click", () => {
+  const st = btn.dataset.stage;
+  document.querySelectorAll(".controls button").forEach(b => b.setAttribute("aria-pressed", b === btn));
+  S.forEach(w => svg.querySelectorAll(`[data-id="${w.id}"]`).forEach(e => e.classList.toggle("stagehide", st !== "all" && w.stage !== st)));
+  tbody.querySelectorAll("tr").forEach(tr => tr.hidden = st !== "all" && tr.dataset.stage !== st);
+}));
+paintDone();
+})();
+</script>
