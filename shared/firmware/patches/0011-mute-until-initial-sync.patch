@@ -1,0 +1,114 @@
+--- a/components/lightsnapcast/player.c
++++ b/components/lightsnapcast/player.c
+@@ -137,7 +137,12 @@
+ bool playerstarted = false;
+ 
+ extern void audio_set_mute(bool mute);
++extern void audio_unmute_after(uint32_t delay_ms);
+ extern void audio_dac_enable(bool enabled);
++
++// Hold XSMT low this long after the I2S clocks (re)start: the PCM5102A on snap-hs3 played loud static for ~0.5 s
++// when unmuted 2 ms after them (2026-12-04; 1 s verified silent). Applies to every initial sync, incl. resyncs.
++#define UNMUTE_DELAY_MS 1000
+ 
+ static i2s_chan_handle_t tx_chan = NULL;  // I2S tx channel handler
+ static bool i2sEnabled = false;
+@@ -1497,7 +1502,9 @@
+ //
+ //    ESP_LOGI(TAG, "created new queue with %d", entries);
+ //  }
+-  audio_set_mute(scSet.muted);
++  // Stay muted until initial sync: the I2S clocks are stopped until then, and an unmuted PCM5102A played that
++  // wait (up to the buffer length) as loud static on the first sound after the stream had gone idle (2026-12-04).
++  // The initial-sync branch unmutes to scSet.muted once audio actually flows.
+ 
+   // wait for early time syncs to be ready
+   xSemaphoreTake(latencyBufFullSemaphoreHandle, portMAX_DELAY);
+@@ -1584,7 +1591,9 @@
+                    __scSet.buf_ms, __scSet.chkInFrames, __scSet.sr, __scSet.ch,
+                    __scSet.bits, __scSet.muted, __scSet.cDacLat_ms);
+         } else {
+-          audio_set_mute(__scSet.muted);
++          if (initialSync == 1 || __scSet.muted) {  // not synced yet: initial sync unmutes
++            audio_set_mute(__scSet.muted);
++          }
+           ESP_LOGI(TAG, "snapserver config changed, mute: %d", __scSet.muted);
+         }
+ 
+@@ -1733,9 +1742,11 @@
+ 
+           initialSync = 1;
+ 
+-          // TODO: use a timer to un-mute non blocking
+-          vTaskDelay(pdMS_TO_TICKS(2));
+-          audio_set_mute(scSet.muted);
++          if (scSet.muted) {
++            audio_set_mute(true);
++          } else {
++            audio_unmute_after(UNMUTE_DELAY_MS);
++          }
+ 
+           ESP_LOGI(TAG, "initial sync age: %lldus, chunk duration: %lldus", age,
+                    chunkDuration_us);
+--- a/main/main.c
++++ b/main/main.c
+@@ -537,9 +537,40 @@
+ 
+ /**
+  *
++ */
++static esp_timer_handle_t unmuteTimer = NULL;
++static bool unmutePending = false;  // guarded by audioDACSemaphore
++
++static void unmute_timer_cb(void *arg) {
++  xSemaphoreTake(audioDACSemaphore, portMAX_DELAY);
++  if (unmutePending && audioDAC_data.mute) {
++    audioDAC_data.mute = false;
++    xQueueOverwrite(audioDACQHdl, &audioDAC_data);
++  }
++  xSemaphoreGive(audioDACSemaphore);
++}
++
++/**
++ * Unmute after delay_ms without blocking the caller; any audio_set_mute() before then cancels it.
+  */
++void audio_unmute_after(uint32_t delay_ms) {
++  if (unmuteTimer == NULL) {
++    const esp_timer_create_args_t args = {.callback = unmute_timer_cb, .name = "unmute"};
++    ESP_ERROR_CHECK(esp_timer_create(&args, &unmuteTimer));
++  }
++  esp_timer_stop(unmuteTimer);
++  xSemaphoreTake(audioDACSemaphore, portMAX_DELAY);
++  unmutePending = true;
++  xSemaphoreGive(audioDACSemaphore);
++  esp_timer_start_once(unmuteTimer, (uint64_t)delay_ms * 1000);
++}
++
+ void audio_set_mute(bool mute) {
++  if (unmuteTimer != NULL) {
++    esp_timer_stop(unmuteTimer);
++  }
+   xSemaphoreTake(audioDACSemaphore, portMAX_DELAY);
++  unmutePending = false;
+   if (mute != audioDAC_data.mute) {
+     audioDAC_data.mute = mute;
+     xQueueOverwrite(audioDACQHdl, &audioDAC_data);
+@@ -582,7 +613,9 @@
+       dsp_processor_set_volome((double)server_settings_message->volume / 100);
+     }
+ #endif
+-    audio_set_mute(server_settings_message->muted);
++    if (server_settings_message->muted) {
++      audio_set_mute(true);
++    }  // unmute only via player_task, once I2S is synced: an unmuted idle PCM5102A plays static
+   }
+ 
+   if (scSet->volume != server_settings_message->volume) {
+@@ -1350,6 +1383,7 @@
+     if (xQueueReceive(audioQHdl, &dac_data, portMAX_DELAY) == pdTRUE) {
+       if (dac_data.mute != dac_data_old.mute) {
+         audio_hal_set_mute(board_handle->audio_hal, dac_data.mute);
++        ESP_LOGI(TAG, "DAC %s", dac_data.mute ? "muted" : "unmuted");
+       }
+       if (dac_data.volume != dac_data_old.volume) {
+         audio_hal_set_volume(board_handle->audio_hal, dac_data.volume);
