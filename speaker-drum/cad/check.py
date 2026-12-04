@@ -1,0 +1,115 @@
+# Read-only checks for the drum speaker in AudioSystem. Run via Fusion: exec this file, then main().
+import adsk.core
+import adsk.fusion
+
+AX, AY = 325.0, 65.0
+PRINTED = ('DRM_Plinth', 'DRM_Chamber', 'DRM_Bay', 'DRM_Tray', 'DRM_ESP32_Strap', 'DRM_Shell', 'DRM_Top')
+DISH_FLOOR = 182.0
+# overlaps that are intended (tool, tool) -> reason
+EXPECTED = {frozenset(('DRM_Tray', 'REF_DRM_EC11')): 'nut seat on tower roof',
+            frozenset(('REF_DRM_ESP32', 'DRM_ESP32_Strap')): 'strap clamps the board (as in the box)',
+            frozenset(('REF_DRM_EC11', 'REF_DRM_Knob')): 'knob on the shaft'}
+
+app = adsk.core.Application.get()
+design = adsk.fusion.Design.cast(app.activeProduct)
+root = design.rootComponent
+tb = adsk.fusion.TemporaryBRepManager.get()
+results = []
+
+
+def check(name, value, ok, limit):
+    results.append(ok)
+    print('%-34s %10s  %-18s %s' % (name, value, limit, 'PASS' if ok else 'FAIL'))
+
+
+def body(n):
+    return root.bRepBodies.itemByName(n)
+
+
+def cyl(r, z0, z1):
+    return tb.createCylinderOrCone(adsk.core.Point3D.create(AX / 10, AY / 10, z0 / 10), r / 10,
+                                   adsk.core.Point3D.create(AX / 10, AY / 10, z1 / 10), r / 10)
+
+
+def main():
+    bodies = [b for b in root.bRepBodies if b.name.startswith(('DRM_', 'REF_DRM_'))]
+    names = {b.name for b in bodies}
+    for n in PRINTED + ('REF_DRM_Driver', 'REF_DRM_Amp', 'REF_DRM_EC11', 'REF_DRM_Rod'):
+        check('present ' + n, n in names, n in names, 'yes')
+
+    for n in PRINTED:
+        bb = body(n).boundingBox
+        dims = [(bb.maxPoint.x - bb.minPoint.x) * 10, (bb.maxPoint.y - bb.minPoint.y) * 10,
+                (bb.maxPoint.z - bb.minPoint.z) * 10]
+        check('fits 256 ' + n, '%.0fx%.0fx%.0f' % tuple(dims), max(dims) < 256, '< 256')
+
+    sh = body('DRM_Shell').boundingBox
+    check('shell OD', '%.1f' % ((sh.maxPoint.x - sh.minPoint.x) * 10), abs((sh.maxPoint.x - sh.minPoint.x) * 10 - 200) < 0.2, '200')
+    top_z = body('DRM_Top').boundingBox.maxPoint.z * 10
+    check('overall height (top face)', '%.1f' % top_z, 175 <= top_z <= 190, '175-190')
+
+    top = body('DRM_Chamber').boundingBox.maxPoint.z * 10
+    void = cyl(94, 44, top)
+    for n in ('DRM_Chamber', 'REF_DRM_Driver'):
+        tb.booleanOperation(void, tb.copy(body(n)), adsk.fusion.BooleanTypes.DifferenceBooleanType)
+    gross = cyl(94, 44, top)
+    tb.booleanOperation(gross, tb.copy(body('DRM_Chamber')), adsk.fusion.BooleanTypes.DifferenceBooleanType)
+    check('chamber gross L', '%.2f' % (gross.volume / 1000), 2.45 <= gross.volume / 1000 <= 2.60, '2.45-2.60')
+    # REF driver is a solid cylinder (real basket is open, ~0.1 L less), so this net is pessimistic
+    check('chamber net L (solid REF drv)', '%.2f' % (void.volume / 1000), 2.15 <= void.volume / 1000 <= 2.40, '2.15-2.40')
+
+    band = cyl(100, 9, 36)
+    tb.booleanOperation(band, cyl(97.5, 8, 37), adsk.fusion.BooleanTypes.DifferenceBooleanType)
+    full = band.volume
+    cut = tb.copy(band)
+    tb.booleanOperation(cut, tb.copy(body('DRM_Shell')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+    win = 44 * 2.5 * 26 / 1000  # back window (cm3) is open but not grille
+    open_pct = (1 - cut.volume / (full - win)) * 100
+    check('exit band open area %', '%.1f' % open_pct, open_pct >= 35, '>= 35')
+
+    mm = app.measureManager
+    for n in ('DRM_Chamber', 'DRM_Bay', 'DRM_Tray'):
+        d = mm.measureMinimumDistance(body('DRM_Shell'), body(n)).value * 10
+        check('shell gap to ' + n, '%.2f' % d, d >= 0.45, '>= 0.45')
+    pl = body('DRM_Plinth').boundingBox
+    check('plinth inside shell wall', '%.1f' % (pl.maxPoint.x * 10 - AX), pl.maxPoint.x * 10 - AX <= 97.0, '<= 97.0')
+    check('shell hem = plinth underside', '%.1f/%.1f' % (sh.minPoint.z * 10, pl.minPoint.z * 10), abs(sh.minPoint.z - pl.minPoint.z) < 0.01, 'equal')
+    for n in ('DRM_Tray', 'REF_DRM_EC11', 'REF_DRM_LED'):
+        d = mm.measureMinimumDistance(body('REF_DRM_Amp'), body(n)).value * 10
+        check('amp clearance to ' + n, '%.2f' % d, d >= 0 if n == 'DRM_Tray' else d >= 5, '>= 5' if n != 'DRM_Tray' else '>= 0')
+    ec = body('REF_DRM_EC11').boundingBox
+    above = ec.maxPoint.z * 10 - DISH_FLOOR
+    check('EC11 shaft above dish floor', '%.1f' % above, 9 <= above <= 16, '9-16')
+    tp = body('DRM_Top').boundingBox
+    check('top plate seated on tube', '%.1f/%.1f' % (tp.minPoint.z * 10, 180.0), abs(tp.minPoint.z * 10 - 180.0) < 0.01, '180')
+    for n in ('DRM_Bay', 'DRM_Tray', 'REF_DRM_EC11', 'REF_DRM_Knob'):
+        d = mm.measureMinimumDistance(body('DRM_Top'), body(n)).value * 10
+        check('top plate gap to ' + n, '%.2f' % d, d >= 0.45, '>= 0.45')
+    for name, ang, want in (('key rib in plate groove', 90.0, True), ('no rib elsewhere', 270.0, False)):
+        probe = tb.createCylinderOrCone(adsk.core.Point3D.create(AX / 10, (AY + 98.0) / 10 if ang == 90 else (AY - 98.0) / 10, 180.5 / 10), 0.04,
+                                        adsk.core.Point3D.create(AX / 10, (AY + 98.0) / 10 if ang == 90 else (AY - 98.0) / 10, 182.5 / 10), 0.04)
+        tb.booleanOperation(probe, tb.copy(body('DRM_Top')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+        hit = probe.volume > 0
+        check(name, hit, hit == want, str(want))
+    rod = body('REF_DRM_Rod').boundingBox
+    check('rod top at dish surface', '%.1f' % (rod.maxPoint.z * 10), DISH_FLOOR < rod.maxPoint.z * 10 < DISH_FLOOR + 2.5, 'dish z')
+
+    col = adsk.core.ObjectCollection.create()
+    for b in bodies:
+        col.add(b)
+    ii = design.createInterferenceInput(col)
+    ii.areCoincidentFacesIncluded = False
+    res = design.analyzeInterference(ii)
+    bad = []
+    for r in res:
+        pair = frozenset((r.entityOne.name, r.entityTwo.name))
+        vol = r.interferenceBody.volume * 1000
+        if pair in EXPECTED or vol < 0.5:
+            continue
+        bad.append('%s/%s %.1f mm3' % (r.entityOne.name, r.entityTwo.name, vol))
+    for b in bad:
+        print('   interference', b)
+    check('interference (unexpected)', len(bad), not bad, '0')
+
+    fails = results.count(False)
+    print('ALL PASS' if not fails else '%d FAIL' % fails)
