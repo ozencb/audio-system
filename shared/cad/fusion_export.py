@@ -19,7 +19,8 @@ PRINTS = {
     'hs3-mixer': {'stand_active': ['WEDGE_Active'], 'stand_passive': ['WEDGE_Passive'],
                   'stand_lid': ['WEDGE_Active_Lid']},
     'speaker-drum': {'plinth': ['DRM_Plinth'], 'chamber': ['DRM_Chamber'], 'bay': ['DRM_Bay'],
-                     'tray': ['DRM_Tray'], 'shell': ['DRM_Shell'], 'top': ['DRM_Top']},
+                     'tray': ['DRM_Tray'], 'shell': ['DRM_Shell'], 'top': ['DRM_Top'],
+                     'knob': ['DRM_Knob'], 'hub': ['DRM_Hub'], 'ec11_gear': ['DRM_EC11Gear']},
 }
 AT_ORIGIN = {'hs3-mixer'}
 FLAT = {'stand_lid'}

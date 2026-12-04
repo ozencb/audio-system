@@ -166,6 +166,11 @@ def main():
             if frozenset((n, f.name)) not in EXPECTED:
                 hit += t.volume * 1000
     check('pressed %.0f mm: no collisions' % STROKE, '%.1f mm3' % hit, hit < 0.5, '< 0.5')
+    bb = body('REF_DRM_Bearing').boundingBox            # 608 goes into the knob from below: nothing of the knob under it
+    path = tb.createCylinderOrCone(adsk.core.Point3D.create(AX / 10, AY / 10, kb.minPoint.z - 0.1), 1.095,
+                                   adsk.core.Point3D.create(AX / 10, AY / 10, bb.minPoint.z), 1.095)   # press-fit bore
+    tb.booleanOperation(path, tb.copy(knob), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+    check('bearing goes in from below', '%.1f mm3' % (path.volume * 1000), path.volume * 1000 < 0.01, '0')
     lens = body('REF_DRM_Lens').boundingBox.maxPoint.z * 10
     check('lens top flush with knob top', '%.2f' % lens, abs(lens - KNOB_TOP) < 0.05, '%.2f' % KNOB_TOP)
 

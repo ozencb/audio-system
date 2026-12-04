@@ -2,7 +2,8 @@
 
 Mono DIY speaker in a Ø200 drum: the 4″ full-range driver fires down onto a cone in the plinth and the sound
 leaves all round through the perforated shell (360°). Same electronics as the box [speaker](../speaker/),
-but one EC11 knob on top does volume and track control. RGB status LED under a light pipe. One cord (24 V adapter).
+but one knob does volume and track control: it is sunk flush into the top, spins on a 608 bearing, and the RGB
+status LED glows through its centre. One cord (24 V adapter).
 
 ![Drum speaker](images/speaker-drum.png)
 
@@ -35,7 +36,7 @@ Star ground at the buck output.
 | I2S MCLK → PCM5102A SCK | 17 |
 | PCM5102A XSMT (soft mute, firmware-driven) | 13 |
 | EC11 A / B (C to GND, internal pull-ups) | 38 / 39 |
-| EC11 push switch (to GND, internal pull-up) | 41 |
+| MX switch under the knob (to GND, internal pull-up; EC11 push switch unused) | 41 |
 | RGB LED cathodes R / G / B (common anode → 3.3 V, via 330 / 100 / 100 Ω) | 7 / 10 / 11 |
 
 **Knob:** turn = volume (1 detent = 2 %, follows app changes). Press 1× / 2× / 3× = play-pause / next / previous,
@@ -54,9 +55,10 @@ stack (the core) that slides out of the shell from below.
 | Plinth | 3–41.5 | Dispersion cone (Ø60), back panel with DC jack + power switch, 2 struts, wire spine |
 | Chamber | 41.5–139.5 | Sealed acoustic chamber, ≈ 2.2–2.3 L net (box speaker: 2.77 L, so a little less bass). Driver hangs under the baffle |
 | Bay | 139.5–183 | Closes the chamber; ventilated ring around the electronics |
-| Tray | 146.5–183 | All boards (same layout as the box speaker's mount plate), EC11 tower (open underneath), light-pipe column |
+| Tray | 146.5–171 | All boards (same layout as the box speaker's mount plate), knob-hub sleeve, MX switch shelf, EC11 tower |
 | Shell | 3–183.5 | 2.5 mm tube, Ø2.05 holes (≈ 35 % open where the sound exits), keyed tongue on top |
-| Top plate | 183.5–190.5 | Dish around the knob, Ø3.2 light-pipe hole, screwed to the shell from below |
+| Top plate | 183.5–190.5 | Dish with a Ø45 well for the knob, screwed to the shell from below |
+| Knob set | 174–186 | Knob (cap + 608 seat + gear), hub (does not turn: LED + MX arm), EC11 gear |
 
 - **Driver:** mounted **from below** (the Ø95 baffle hole is smaller than the frame), M4 into heat-set inserts.
   Its front sticks 10 mm below the baffle; the cone tip in the plinth clears it by 3.5 mm.
@@ -66,12 +68,16 @@ stack (the core) that slides out of the shell from below.
 - **Grooves:** three channels (30° / 150° / 270°) run up the whole core. They let it slide past the shell's
   screw tabs: 3 at the bottom (plinth → shell) and 3 at the top (shell → top plate).
 - **Power switch:** mounted sideways so its body clears the driver: the lever moves left / right.
-- **Status LED:** 5 mm RGB LED pushed up through the tray floor until its flange stops; a Ø3 acrylic rod
-  carries the light to the top plate.
-- **Knob:** not designed yet (printed later). The model has a Ø44 × 13 placeholder on the EC11's Ø6 knurled shaft.
-- **EC11:** cut off its two mounting legs (no PCB). It goes into the tower from below, pins first-up: the tower is
-  13.6 × 19 mm inside because the pin rows sit 7.5 / 7.0 mm off-axis. The roof has reliefs for the two 0.7 mm locating tabs.
-  A shorter shaft (L = 15 / 18.5 / 19) ends lower: set `EC11_SHAFT_L` in `build.py` before designing the knob.
+- **Knob:** Ø44 cap, top flush with the dish at its rim, finger dimple. A 608ZZ is pressed into it from below.
+  A non-rotating **hub** holds the bearing's inner race on its post and slides in a sleeve on the tray: pressing
+  anywhere on the knob moves knob + hub down onto an **MX switch** (2 mm to click, hard stop at 3). The hub's arm
+  rides in the sleeve slot, so it can't turn. Turning drives the **EC11** (24 mm off-axis, toward the front)
+  through a printed 2 : 1 gear (module 1, 32 : 16).
+- **Status LED:** glued into the hub's post, just under a short Ø3 acrylic piece glued into the knob's centre:
+  the LED never turns, the acrylic turns with the knob. Its wires run down through the hub and leave above the tray floor.
+- **EC11:** cut off its two mounting legs (no PCB) and press the gear onto the knurl, top flush with the shaft end.
+  It goes into its tower from below: the tower is 13.6 × 19 mm inside because the pin rows sit 7.5 / 7.0 mm
+  off-axis, and the roof has reliefs for the two 0.7 mm locating tabs. The model assumes L = 20 (20K9).
 
 ### Printing
 
@@ -85,6 +91,9 @@ Bambu Lab A1, 0.4 mm nozzle, one part per plate (all are 186–200 mm wide). No 
 | `chamber.3mf` | grey PLA | 0.24 | 4 | 25 % | baffle down (insert holes face the bed) |
 | `bay.3mf` | grey PLA | 0.24 | 4 | 15 % | floor down |
 | `tray.3mf` | grey PLA | 0.24 | 4 | 20 % | floor down |
+| `knob.3mf` | grey PLA | 0.08 | 4 | 100 % | cap up; supports under the cap's outer ring |
+| `hub.3mf` | grey PLA | 0.12 | 4 | 100 % | post up; supports under the MX arm |
+| `ec11_gear.3mf` | grey PLA | 0.12 | 3 | 100 % | flat |
 
 **Before printing:** the insert holes are tight (M3 Ø3.8, M4 Ø5.2) and not yet tested; if your inserts don't
 seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` and re-export.
@@ -101,9 +110,11 @@ seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` 
 | DC jack | 5.5×2.5 mm panel socket, nut mount (same as the box speaker) | 1 |
 | Power switch | Toggle, M12 bushing, 15 mm lever (same as the box speaker) | 1 |
 | Buck | MP1584, set to 5.0 V before connecting | 1 |
-| Knob | EC11 rotary encoder with push switch, M7 bushing + nut, Ø6 knurled shaft (18 teeth), L = 20 mm (20K9) | 1 |
+| Encoder | EC11 rotary encoder, M7 bushing + nut, Ø6 knurled shaft (18 teeth), L = 20 mm (20K9) | 1 |
+| Knob bearing | 608ZZ (8 × 22 × 7) | 1 |
+| Knob press | MX-style keyboard switch | 1 |
 | Status LED | 5 mm RGB, common anode + 330 Ω + 2× 100 Ω | 1 |
-| Light pipe | Ø3 mm clear acrylic rod, ≈ 9.5 mm | 1 |
+| Lens | Ø3 mm clear acrylic rod, ≈ 3 mm piece | 1 |
 | Mono sum | 10 kΩ resistor | 2 |
 
 **Hardware & consumables**
@@ -130,7 +141,10 @@ seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` 
 3. Solder per [`wiring-soldering.html`](wiring-soldering.html): driver wires, then the 24 V pair threaded up the conduit.
 4. Bay onto the chamber (gasket on the rim, 4× M3×8). Driver onto the baffle from below (gasket, 4× M4).
    Airtight check now: press the cone gently, it should return slowly. Then plinth onto the chamber (4× M3×10),
-   EC11 and LED pushed up into the tray from below (nut on the EC11 bushing), then tray onto the bay (4× M3×8).
-5. Top plate onto the shell (3× M3×8 self-tapping from inside, before the core goes in), light pipe into its hole.
-6. Slide the core up into the shell along the grooves until the plinth meets the bottom tabs; 3× M3×8 from below. Feet on.
+   EC11 (gear on) pushed up into its tower from below (nut on the bushing), MX switch snapped into its shelf,
+   tray onto the bay (4× M3×8). LED glued into the hub, wires down through the hub; hub into the sleeve, arm in the slot.
+   Bearing pressed into the knob, lens glued in; knob onto the hub post.
+5. Top plate onto the shell (3× M3×8 self-tapping from inside, before the core goes in).
+6. Slide the core up into the shell along the grooves (the knob comes up through its well) until the plinth meets
+   the bottom tabs; 3× M3×8 from below. Feet on.
 7. Check: plays; volume and presses work; amp and adapter not hot after 30 min loud; no hiss/hum at volume 0.

@@ -406,9 +406,8 @@ def make_knob_set():  # printed knob on a 608ZZ, non-rotating hub (LED inside, p
     S(knob, tb.createSphere(P(dx, dy, z1 + R - KNOB_DIMPLE[2]), R / 10))
     U(knob, ring(BRG[1] / 2 - 0.025, 13.0, BRG_Z0, BRG_Z1 + 0.1))                      # bearing tube, press fit
     U(knob, S(prism(rotated(spur_profile(KNOB_T, GEAR_M), -80.0), KNOB_GEAR[0], KNOB_GEAR[1]),   # tooth faces the EC11
-              cyl(8.0, KNOB_GEAR[0] - 1, KNOB_GEAR[1] + 1)))
-    S(knob, cyl(BRG[1] / 2 - 0.025, BRG_Z0, BRG_Z1),                                  # bearing seat: gear ledge below, cap above
-         cyl(7.0, BRG_Z1 - 0.1, BRG_Z1 + 0.6),                                      # clear of the inner race
+              cyl(BRG[1] / 2 - 0.025, KNOB_GEAR[0] - 1, KNOB_GEAR[1] + 1)))              # bearing pressed in from below
+    S(knob, cyl(7.0, BRG_Z1 - 0.1, BRG_Z1 + 0.6),                                      # clear of the inner race
          cyl(PIPE_HOLE_D / 2, BRG_Z1 - 1, z1 + 1))                                      # lens
     hub = U(cyl(BRG[0] / 2 - 0.025, BRG_Z0, BRG_Z1),                                    # post through the inner race
             cyl(5.5, BRG_Z0 - 0.5, BRG_Z0),                                             # shoulder under the inner race

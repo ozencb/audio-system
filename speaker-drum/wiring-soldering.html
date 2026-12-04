@@ -66,7 +66,7 @@ td input:focus-visible{outline:2px solid var(--w-din);outline-offset:2px}
 <div class="wrap">
   <header class="lede">
     <h1>Drum Speaker Soldering</h1>
-    <p>Everything inside the drum: 24 V in through the DC jack and power switch in the plinth's back panel, up the conduit to the tray, the amp and the 5 V buck, ESP32 and DAC, the mono sum into the amp, the down-firing driver, the EC11 knob (volume + the only key) and the status LED under the light pipe.</p>
+    <p>Everything inside the drum: 24 V in through the DC jack and power switch in the plinth's back panel, up the conduit to the tray, the amp and the 5 V buck, ESP32 and DAC, the mono sum into the amp, the down-firing driver, the knob (EC11 for volume, an MX switch under it for the only key) and the status LED under the light pipe.</p>
     <p>Same electronics as the box <a href="../speaker/wiring.html">speaker</a>, minus the motorized knob and the three keys. Work in the order of the checklist at the bottom. Power goes in first and gets tested before any 5 V part is connected. After that, each step adds one part and ends with a test.</p>
   </header>
 
@@ -84,12 +84,12 @@ td input:focus-visible{outline:2px solid var(--w-din);outline-offset:2px}
     <div class="card">
       <h3>What's different from the box speaker</h3>
       <ul>
-        <li><b>No motor, no DRV8833, no pot, no keys.</b> The EC11 encoder on the tray's centre tower is volume (turn) and the only key (press).</li>
+        <li><b>No motor, no DRV8833, no pot, no keys.</b> One knob on a bearing: turning drives the EC11 (off to the front) through a gear, pressing pushes an MX switch: the only key.</li>
         <li><b>Power comes from below.</b> Jack and switch sit in the plinth; only two wires (switched + and −) go up the conduit. The amp's screw terminals take the second wire to the buck.</li>
         <li><b>ESP32 IN-OUT pads stay open.</b> 5 V comes from the buck into the 5V pin. Bridging IN-OUT would push the buck's 5 V into your laptop's USB port.</li>
         <li><b>The amp is bridged (BTL).</b> Neither speaker terminal is ground. Never connect OUT− to GND.</li>
         <li><b>Same DAC rules:</b> H3L open, SCK on GPIO17, XSMT on GPIO13, DIN on GPIO3.</li>
-        <li><b>LED goes in from below</b> the tray floor until its flange stops; the light pipe sits on top of it.</li>
+        <li><b>LED sits in the knob's hub</b> (centre, never turns) and moves 3 mm with each press: leave its wires some slack.</li>
       </ul>
     </div>
   </section>
@@ -261,24 +261,27 @@ txt(comp, "−", { x: 522, y: 794, "text-anchor": "middle", "font-size": 10, "fo
 PT["SUM.L"] = { x: 470, y: 380, name: "end of LROUT wire" };
 PT["SUM.R"] = { x: 470, y: 440, name: "end of ROUT wire" };
 
-// EC11 on the centre tower: shaft up through the top plate. 3-pin row A C B, 2-pin push switch
+// EC11 in its tower (front of the centre), gear on the shaft; MX switch beside the knob hub. 3-pin row A C B
 {
   const cx = 500, cy = 600;
   el(comp, "rect", { x: cx - 34, y: cy - 34, width: 68, height: 68, rx: 6, fill: "var(--pot)", opacity: .9 });
   el(comp, "circle", { cx, cy, r: 13, fill: "#9aa1a8" });
   txt(comp, "EC11", { x: cx, y: cy + 4, "text-anchor": "middle", "font-size": 9, "font-weight": 600, fill: "#222" });
-  txt(comp, "knob tower (centre)", { x: cx - 44, y: cy + 4, "text-anchor": "end", "font-size": 9, "font-weight": 600, fill: "var(--fg)" });
+  txt(comp, "EC11 (front)", { x: cx - 44, y: cy + 4, "text-anchor": "end", "font-size": 9, "font-weight": 600, fill: "var(--fg)" });
   [["A", -14], ["C", 0], ["B", 14]].forEach(([n, dx]) => pin("ENC." + n, cx + dx, cy + 44, n, `EC11 ${n}${n === "C" ? " (middle, common)" : ""}`, "below"));
-  [["S1", -10], ["S2", 10]].forEach(([n, dx]) => pin("ENC." + n, cx + dx, cy - 44, n, `EC11 push switch ${n === "S1" ? "pin 1" : "pin 2"}`, "above"));
-  txt(comp, "goes in from below; wires out the side slot", { x: cx, y: cy + 88, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+  el(comp, "rect", { x: cx - 30, y: cy - 120, width: 60, height: 44, rx: 4, fill: "#3a3f44" });
+  txt(comp, "MX switch", { x: cx, y: cy - 94, "text-anchor": "middle", "font-size": 9, "font-weight": 600, fill: "#fff" });
+  txt(comp, "under the knob hub's arm", { x: cx + 36, y: cy - 98, "font-size": 8, fill: "var(--muted)" });
+  [["S1", -10], ["S2", 10]].forEach(([n, dx]) => pin("ENC." + n, cx + dx, cy - 70, "", `MX switch ${n === "S1" ? "pin 1" : "pin 2"}`, "below"));
+  txt(comp, "goes in from below; wires out the floor slot", { x: cx, y: cy + 88, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
 }
 
-// LED behind the light pipe
+// LED glued into the knob hub (centre)
 {
   const cx = 700;
   el(comp, "rect", { x: cx - 30, y: 690, width: 60, height: 22, rx: 10, fill: "#e8e8e8", stroke: "#b5b5b5" });
   txt(comp, "RGB LED", { x: cx, y: 726, "text-anchor": "middle", "font-size": 9, fill: "var(--muted)" });
-  txt(comp, "in the light-pipe column, from below", { x: cx, y: 738, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+  txt(comp, "in the knob hub (centre)", { x: cx, y: 738, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
   ["R", "+", "G", "B"].forEach((n, i) => {
     const x = cx - 21 + i * 14, y = 680; pinBox(comp, x, y, "#cfcfcf");
     txt(comp, n, { x, y: y - 8, "text-anchor": "middle", "font-size": 8, "font-weight": 600, fill: "var(--fg)" });
@@ -318,8 +321,8 @@ const STEPS = {
   3: ["Step 3 · 5 V and ground", "Only after the buck reads 5.0 V. The buck's OUT− is the star ground: every 5 V-side ground comes back there or through the ESP32's GND pins."],
   4: ["Step 4 · DAC ↔ ESP32", "Wires onto the pin stubs, not into the holes. Keep the clock and I2S wires short and together, along the board's edge, away from the antenna end."],
   5: ["Step 5 · Audio to the amp and driver", "Twist LROUT, ROUT and AGND together to the amp. Solder the driver pair before the driver goes on the baffle; feed it up through the bay floor and tray, then hot-glue the bay-floor hole. Set the amp's gain pot to about ¾ before the first power-up."],
-  6: ["Step 6 · EC11 knob", "Cut off the encoder's two mounting legs. Solder all five wires first, then push the EC11 up into the tower from below the tray (before the tray goes on the bay): bushing through the roof, nut on top. Lead the wires out through the slot on the A/C/B side of the tower. 3-pin row: A, C (middle), B. 2-pin side: the push switch, no polarity. The ESP32's internal pull-ups are used: no resistors or caps needed."],
-  7: ["Step 7 · Status LED", "Each resistor soldered straight onto its LED leg, heat-shrink over it, then the wire to the ESP32. Push the LED up through the tray floor until the flange stops, and lead the wires out through the column's side slot."],
+  6: ["Step 6 · Knob: EC11 + MX switch", "EC11: cut off its two mounting legs, solder A, C (middle) and B, press the printed gear onto the knurl (top flush with the shaft end), then push it up into its tower from below the tray (before the tray goes on the bay), nut on top; wires out through the floor slot. MX switch: snap it into its shelf from above, two wires (no polarity) out through the floor slot. The ESP32's internal pull-ups are used: no resistors or caps needed."],
+  7: ["Step 7 · Status LED", "Each resistor soldered straight onto its LED leg, heat-shrink over it, then the wire to the ESP32. Thread the wires down through the knob hub, glue the LED into the hub's post (dome at the top), and lead the wires out of the sleeve's side exit above the tray floor with ~2 cm of slack for the 3 mm press stroke."],
 };
 const S = [];
 const W = (step, net, a, b, what, bend) => S.push({ step, net, a, b, what, bend });
@@ -360,8 +363,8 @@ W(5, "spk", PT["AMP.O-"], PT["SPK.-"], "OUT− → driver −. Not ground: BTL o
 W(6, "enc", PT["J3.38"], PT["ENC.A"], "GPIO38 → EC11 A.", 60);
 W(6, "enc", PT["J3.39"], PT["ENC.B"], "GPIO39 → EC11 B. Never GPIO35–37: those belong to the PSRAM.", 70);
 W(6, "gnd", PT["J3.G"], PT["ENC.C"], "ESP32 GND (J3) → EC11 C (middle pin).", 40);
-W(6, "key", PT["J3.41"], PT["ENC.S1"], "GPIO41 → push switch, one pin.", -40);
-W(6, "gnd", PT["ENC.C"], PT["ENC.S2"], "EC11 C → push switch, other pin: short jumper on the encoder.", 50);
+W(6, "key", PT["J3.41"], PT["ENC.S1"], "GPIO41 → MX switch, one pin (no polarity).", -40);
+W(6, "gnd", PT["ENC.C"], PT["ENC.S2"], "EC11 C → MX switch, other pin: shared ground. The EC11's own push switch stays unused.", 50);
 
 W(7, "v33", PT["J1.3V3"], PT["LED.+"], "3V3 → LED anode (long leg).", 40);
 R(7, "330", PT["LED.R"], PT["LED.Rr"], "330 Ω (orange-orange-brown) soldered onto the red leg.");
