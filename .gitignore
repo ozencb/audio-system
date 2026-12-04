@@ -13,3 +13,7 @@ shared/latency-tools/run*/
 !shared/latency-tools/run_mute.sh
 
 __pycache__/
+
+# agent working docs (brainstorming, specs, plans)
+docs/superpowers/
+.superpowers/

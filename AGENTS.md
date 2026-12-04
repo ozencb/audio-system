@@ -11,7 +11,6 @@ DIY multi-room audio: AirPlay → shairport-sync → snapserver → ESP32-S3 sna
 | `shared/latency-tools/` | macOS Swift/Python scripts for lip-sync + latency measurement |
 | `speaker/`, `hs3-mixer/`, `speaker-drum/` | Hardware variants: README/BOM, wiring guides (`*.html`), CAD, `print/*.3mf` |
 | `index.html` | Landing page for wiring guides (GitHub Pages) |
-| `docs/superpowers/` | Design specs and implementation plans |
 
 ## Firmware
 
@@ -43,6 +42,7 @@ DIY multi-room audio: AirPlay → shairport-sync → snapserver → ESP32-S3 sna
 ## Conventions
 
 - Work directly on `main`. Don't create branches or worktrees unless absolutely necessary.
+- Never commit agent working docs (brainstorming, specs, plans, scratch notes). Keep them in gitignored `docs/superpowers/` or `.superpowers/`.
 - Commits: conventional, scoped by area — `feat(firmware): …`, `fix(speaker-drum): …`.
 - Keep READMEs in sync when changing pins, components, patches, variants or BOM.
 - Wiring guides are standalone HTML; keep them self-contained (no build step).
