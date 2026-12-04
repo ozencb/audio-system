@@ -1,13 +1,12 @@
-# Read-only checks for the drum speaker in AudioSystem. Run via Fusion: exec this file, then main().
+# Read-only checks for the drum speaker (Fusion design "speaker-drum"). Run via Fusion: exec this file, then main().
 import adsk.core
 import adsk.fusion
 
 AX, AY = 325.0, 65.0
-PRINTED = ('DRM_Plinth', 'DRM_Chamber', 'DRM_Bay', 'DRM_Tray', 'DRM_ESP32_Strap', 'DRM_Shell', 'DRM_Top')
+PRINTED = ('DRM_Plinth', 'DRM_Chamber', 'DRM_Bay', 'DRM_Tray', 'DRM_Shell', 'DRM_Top')
 DISH_FLOOR = 182.0
 # overlaps that are intended (tool, tool) -> reason
 EXPECTED = {frozenset(('DRM_Tray', 'REF_DRM_EC11')): 'nut seat on tower roof',
-            frozenset(('REF_DRM_ESP32', 'DRM_ESP32_Strap')): 'strap clamps the board (as in the box)',
             frozenset(('REF_DRM_EC11', 'REF_DRM_Knob')): 'knob on the shaft'}
 
 app = adsk.core.Application.get()

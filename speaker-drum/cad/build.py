@@ -1,4 +1,4 @@
-# Drum speaker generator for the Fusion design "AudioSystem".
+# Drum speaker generator for the Fusion design "speaker-drum".
 # Run through Fusion (MCP/script): exec this file, then main(parts) with parts from PARTS (None = all).
 # Deletes and rebuilds the DRM_* / REF_DRM_* base features. All sizes in mm, z from the table, coordinates
 # relative to the drum axis (AX, AY). +y = back (power panel), -y = front.
@@ -58,7 +58,7 @@ BOX_CX, BOX_CY, BOX_PLATE_Z = 86.0, 59.0, 40.0
 
 APPEARANCE = {'DRM_Shell': 'Plastic - Matte (White)', 'DRM_Top': 'Plastic - Matte (White)', 'DRM_Plinth': 'Plastic - Matte (Gray)',
               'DRM_Chamber': 'Plastic - Matte (Gray)', 'DRM_Bay': 'Plastic - Matte (Gray)',
-              'DRM_Tray': 'Plastic - Matte (Gray)', 'DRM_ESP32_Strap': 'Plastic - Matte (Gray)',
+              'DRM_Tray': 'Plastic - Matte (Gray)',
               'REF_DRM_Knob': 'Coating - Black Oxide', 'REF_DRM_Rod': 'Acrylic (Clear)'}
 
 PARTS = ('Plinth', 'Chamber', 'Bay', 'Tray', 'Shell', 'Ref')
@@ -233,8 +233,11 @@ def make_tray():
             cyl(2.0, TRAY_Z1, LED_Z + 1, PIPE), cyl(3.05, LED_Z, INSERT_Z0, PIPE),
             box(PIPE[0] - 2, PIPE[0] + 2, PIPE[1] - 6, PIPE[1], TRAY_Z1, LED_Z - 2))
     U(tray, tower, col)
-    strap = xform(tb.copy(root.bRepBodies.itemByName('ESP32_Strap')), TRAY_M)
-    return {'DRM_Tray': tray, 'DRM_ESP32_Strap': strap}
+    for x0, x1 in ((18.5, 25.7), (58.3, 65.5)):          # box strap screw posts: ESP32 is glued to the rails
+        S(tray, box(x0, x1, 2.5, 11.5, TRAY_Z1, 163))
+    for x0, x1 in ((18.5, 33.5), (50.5, 65.5)):
+        S(tray, box(x0, x1, 2.5, 11.5, 159.5, 163))
+    return {'DRM_Tray': tray}
 
 
 def ring(r0, r1, z0, z1):
