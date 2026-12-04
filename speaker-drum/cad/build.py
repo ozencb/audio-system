@@ -3,8 +3,16 @@
 # Deletes and rebuilds the DRM_* / REF_DRM_* base features. All sizes in mm, z from the table, coordinates
 # relative to the drum axis (AX, AY). +y = back (power panel), -y = front.
 import math
+import os
+import sys
 import adsk.core
 import adsk.fusion
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import importlib  # noqa: E402
+import gear  # noqa: E402
+importlib.reload(gear)                                # Fusion keeps modules loaded between runs
+spur_profile = gear.spur_profile
 
 AX, AY = 325.0, 65.0
 
@@ -51,13 +59,27 @@ DISH_R, DISH_DEPTH = 60.0, 5.0                      # concave centre dish radius
 INSERT_Z0 = TUBE_TOP                                # plate underside
 DISH_SPH_R = (DISH_R ** 2 + DISH_DEPTH ** 2) / (2 * DISH_DEPTH)
 DISH_FLOOR = SH_TOP1 - DISH_DEPTH
-EC11_PANEL = TUBE_TOP - 7.5                         # EC11 mounting face = tower roof underside; roof +0..+2, bushing +0..+7
+# knob on a 608ZZ, LED fixed in the centre, press = MX switch, turn = EC11 via a 2:1 gear
+KNOB_D, KNOB_CAP, STROKE = 44.0, 3.0, 3.0           # cap diameter / thickness, press stroke to the hard stop
+KNOB_TOP = DISH_FLOOR + DISH_SPH_R - math.sqrt(DISH_SPH_R ** 2 - (KNOB_D / 2) ** 2)   # flush with the dish at the rim
+BRG = (8.0, 22.0, 7.0)                              # 608ZZ bore, OD, width
+BRG_Z1 = KNOB_TOP - KNOB_CAP                        # bearing top = cap underside
+BRG_Z0 = BRG_Z1 - BRG[2]
+GEAR_M, KNOB_T, EC11_T = 1.0, 32, 16                # module, teeth: centre distance 24
+KNOB_GEAR = (BRG_Z0 - 2.0, BRG_Z0 + 4.0)            # knob gear face (rest), teeth around the bearing tube: pressed it clears the amp
+EC11_GEAR = (KNOB_GEAR[0] - 1.0, KNOB_GEAR[0] + 4.0)   # overlaps the knob gear by 4 at rest and fully pressed
+EC11_XY = (24.0 * math.cos(math.radians(-80)), 24.0 * math.sin(math.radians(-80)))
+EC11_PANEL = EC11_GEAR[1] - 20.0                    # EC11 mounting face: shaft top flush with the gear, gear inside the 9 mm knurl
 EC11_SHAFT_L = 20.0                                 # datasheet L (20K9): shaft top above the mounting face
-LED_Z = EC11_PANEL - 7                              # LED flange bottom; rod sits on the LED dome
-PIPE = (33.8, -9.1)                                  # 35 from the axis at 345 deg (right of the knob)
+MX_XY = (17.0 * math.cos(math.radians(80)), 17.0 * math.sin(math.radians(80)))
+SLEEVE = (7.2, 9.0, KNOB_GEAR[0] - STROKE - 0.5)    # hub sleeve inner / outer radius, top z (clears the pressed knob gear)
+HUB_GUIDE_Z0 = 152.0                                # hub guide bottom at rest: >= 12 engaged in the sleeve over the stroke
+ARM = (KNOB_GEAR[0] - 1.2 - 3.0, KNOB_GEAR[0] - 1.2)   # hub arm onto the MX stem (moves with the knob)
+MX_PLATE = ARM[0] - 11.6                            # MX plate top: stem top touches the arm at rest
+LED_TOP = BRG_Z1 - 0.3                              # LED dome top, in the hub post
+LED_Z = LED_TOP - 8.6                               # LED flange bottom
 PIPE_D, PIPE_HOLE_D, LED_BODY_D = 3.0, 3.2, 5.2        # acrylic light pipe; 5 mm LED body bore (box speaker)
-KNOB_D, KNOB_H, KNOB_KNURL = 44.0, 13.0, 104        # user: wider + shorter (assumed until the real knob is chosen)
-KNOB_DIMPLE = (13.0, 6.0, 4.0, 300.0)               # centre radius, face radius, depth, angle
+KNOB_DIMPLE = (13.0, 6.0, 1.5, 300.0)               # finger dimple in the knob cap: centre radius, face radius, depth, angle
 JACK = (-13.0, 22.0)                                # (x, z) on the back panel
 TOGGLE = (9.0, 22.0)                                # switch turned 90 deg (lever moves sideways): body clears the driver
 PANEL_Y = 75.0                                      # panel wall 75-77, pocket outward from 77; switch stick flush with the shell
@@ -68,9 +90,10 @@ BOX_CX, BOX_CY, BOX_PLATE_Z = 86.0, 59.0, 40.0
 APPEARANCE = {'DRM_Shell': 'Plastic - Matte (White)', 'DRM_Top': 'Plastic - Matte (White)', 'DRM_Plinth': 'Plastic - Matte (Gray)',
               'DRM_Chamber': 'Plastic - Matte (Gray)', 'DRM_Bay': 'Plastic - Matte (Gray)',
               'DRM_Tray': 'Plastic - Matte (Gray)',
-              'REF_DRM_Knob': 'Coating - Black Oxide', 'REF_DRM_Rod': 'Acrylic (Clear)'}
+              'DRM_Knob': 'Plastic - Matte (Gray)', 'DRM_Hub': 'Plastic - Matte (Gray)',
+              'DRM_EC11Gear': 'Plastic - Matte (Gray)', 'REF_DRM_Lens': 'Acrylic (Clear)'}
 
-PARTS = ('Plinth', 'Chamber', 'Bay', 'Tray', 'Shell', 'Ref')
+PARTS = ('Plinth', 'Chamber', 'Bay', 'Tray', 'Shell', 'Ref', 'Knob')
 
 app = adsk.core.Application.get()
 design = adsk.fusion.Design.cast(app.activeProduct)
@@ -147,6 +170,28 @@ def xform(body, rows):  # rows: 3x4 in mm (translation in mm)
 TRAY_M = ((-1, 0, 0, BOX_CX + AX), (0, 1, 0, AY - BOX_CY), (0, 0, -1, BOX_PLATE_Z + TRAY_Z1))
 # box driver (front at y 4.5, facing -y, axis x 100 / z 122) -> facing down; frame is 6.5 thick, its back on the baffle
 DRV_M = ((1, 0, 0, AX - 100), (0, 0, -1, 122 + AY), (0, 1, 0, BAF_Z0 - 6.5 - 4.5))
+
+
+def prism(pts_xy, z0, z1, xy=(0.0, 0.0)):
+    """Temporary body: closed outline (mm, relative to xy) extruded from z0 to z1. Sketch + extrude, copied, then deleted."""
+    sk = root.sketches.add(root.xYConstructionPlane)
+    sk.isComputeDeferred = True
+    lines = sk.sketchCurves.sketchLines
+    q = [adsk.core.Point3D.create((AX + xy[0] + x) / 10, (AY + xy[1] + y) / 10, 0) for x, y in pts_xy]
+    first = prev = lines.addByTwoPoints(q[0], q[1])
+    for pt in q[2:]:
+        prev = lines.addByTwoPoints(prev.endSketchPoint, pt)
+    lines.addByTwoPoints(prev.endSketchPoint, first.startSketchPoint)
+    sk.isComputeDeferred = False
+    ext = root.features.extrudeFeatures
+    inp = ext.createInput(sk.profiles.item(0), adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    inp.setDistanceExtent(False, adsk.core.ValueInput.createByReal((z1 - z0) / 10))
+    inp.startExtent = adsk.fusion.OffsetStartDefinition.create(adsk.core.ValueInput.createByReal(z0 / 10))
+    f = ext.add(inp)
+    body = tb.copy(f.bodies.item(0))
+    f.deleteMe()
+    sk.deleteMe()
+    return body
 
 
 def box_copy(name, rows):  # SRC_* = frozen copies of speaker-doc bodies (hidden, base feature SRC_Box)
@@ -234,18 +279,26 @@ def make_tray():
         S(tray, cyl(CLR_M3 / 2, TRAY_Z0 - 1, TRAY_Z1 + 1, p))
     for p in TRAY_WIRE_HOLES:
         S(tray, cyl(4, TRAY_Z0 - 1, TRAY_Z1 + 1, p))
-    tower = S(box(-8.2, 8.2, -11, 11, TRAY_Z1 - 0.5, EC11_PANEL + 2),      # pins stick out to y -7.5 / +7.0
-              box(-6.8, 6.8, -9.5, 9.5, TRAY_Z1, EC11_PANEL),
-              box(-5, 5, -12, -9, TRAY_Z1, EC11_PANEL - 6),                 # wire slot (A/C/B side)
-              cyl(3.6, EC11_PANEL - 1, EC11_PANEL + 3),
-              box(-1.3, 1.3, 5.6, 7.0, EC11_PANEL - 0.1, EC11_PANEL + 1),  # reliefs for the 0.7 locating tabs
-              box(-1.3, 1.3, -7.0, -5.6, EC11_PANEL - 0.1, EC11_PANEL + 1))
-    col = S(cyl(5, TRAY_Z1 - 0.5, INSERT_Z0 - 0.5, PIPE),
-            cyl(LED_BODY_D / 2, LED_Z, LED_Z + 8.6, PIPE), cyl(PIPE_HOLE_D / 2, LED_Z + 8, INSERT_Z0, PIPE),
-            box(PIPE[0] - 2, PIPE[0] + 2, PIPE[1] - 6, PIPE[1], TRAY_Z1, LED_Z - 2))
-    U(tray, tower, col)
-    S(tray, cyl(3.05, TRAY_Z0 - 1, LED_Z + 1, PIPE))      # LED goes in from below; flange stops at the body bore
-    S(tray, box(-6.8, 6.8, -9.5, 9.5, TRAY_Z0 - 1, TRAY_Z1 + 0.1))   # EC11 goes in from below: bushing up through the roof
+    ex, ey = EC11_XY                                     # EC11 tower: encoder pushed up from below, roof = mounting face
+    m = EC11_PANEL
+    tower = S(box(ex - 8.2, ex + 8.2, ey - 11, ey + 11, TRAY_Z1 - 0.5, m + 2),   # pins stick out to y -7.5 / +7.0
+              box(ex - 6.8, ex + 6.8, ey - 9.5, ey + 9.5, TRAY_Z1, m),
+              box(ex - 5, ex + 5, ey - 12, ey - 9, TRAY_Z0 - 1, TRAY_Z1 + 2),  # wire slot (A/C/B side, outward), through the floor
+              cyl(3.6, m - 1, m + 3, EC11_XY),
+              box(ex - 1.3, ex + 1.3, ey + 5.6, ey + 7.0, m - 0.1, m + 1),     # reliefs for the 0.7 locating tabs
+              box(ex - 1.3, ex + 1.3, ey - 7.0, ey - 5.6, m - 0.1, m + 1))
+    mx, my = MX_XY                                       # MX shelf: 14 x 14 plate cut-out, housing + pins below
+    mxt = S(box(mx - 9, mx + 9, my - 9, my + 9, TRAY_Z1 - 0.5, MX_PLATE),
+            box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z1, MX_PLATE - 1.5),
+            box(mx - 7, mx + 7, my - 7, my + 7, MX_PLATE - 2, MX_PLATE + 1),
+            box(mx - 3, mx + 3, my + 6, my + 10, TRAY_Z0 - 1, TRAY_Z1 + 2))  # wire slot, outward, through the floor
+    sleeve = S(ring(SLEEVE[0], SLEEVE[1], TRAY_Z1 - 0.5, SLEEVE[2]),
+               box(SLEEVE[0] - 1, SLEEVE[1] + 1, -2.5, 2.5, ARM[0] - STROKE - 0.5, SLEEVE[2] + 1, 80),   # arm slot
+               box(SLEEVE[0] - 1, SLEEVE[1] + 1, -2.5, 2.5, TRAY_Z1, HUB_GUIDE_Z0 + 4, 135))            # LED wire exit
+    U(tray, tower, mxt, sleeve)
+    S(tray, box(ex - 6.8, ex + 6.8, ey - 9.5, ey + 9.5, TRAY_Z0 - 1, m),             # encoder goes in from below
+         box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z0 - 1, MX_PLATE - 1.5),     # MX housing + pins
+         cyl(SLEEVE[0], TRAY_Z0 - 1, SLEEVE[2] + 1))                                    # hub guide (passes the floor when pressed)
     for x0, x1 in ((18.5, 25.7), (58.3, 65.5)):          # box strap screw posts: ESP32 is glued to the rails
         S(tray, box(x0, x1, 2.5, 11.5, TRAY_Z1, TRAY_Z1 + 16))
     for x0, x1 in ((18.5, 33.5), (50.5, 65.5)):
@@ -332,26 +385,39 @@ def make_top():
     S(top, S(ring(TONGUE[0] - 0.15, TONGUE[1] + 0.15, TUBE_TOP - 1, TUBE_TOP + TONGUE[2] + 0.3),
              box(TONGUE[0] - 1, TONGUE[1] + 1, -(KEY_W - 0.4) / 2, (KEY_W - 0.4) / 2, TUBE_TOP - 2, SH_TOP1, KEY_ANGLE)))
     S(top, tb.createSphere(P(0, 0, DISH_FLOOR + DISH_SPH_R), DISH_SPH_R / 10))
-    S(top, cyl(3.7, TUBE_TOP - 1, SH_TOP1 + 1), cyl(PIPE_HOLE_D / 2, TUBE_TOP - 1, SH_TOP1 + 1, PIPE))
+    S(top, cyl(KNOB_D / 2 + 0.5, TUBE_TOP - 1, SH_TOP1 + 1))                       # knob well, 0.5 around the cap
     for g in GROOVES:                                          # pilot holes, plate stays flat underneath
         S(top, cyl(TOP_PILOT[0] / 2, TUBE_TOP - 1, TUBE_TOP + TOP_PILOT[1], polar(TOP_SCREW_R, g)))
     return top
 
 
-def make_knob():  # bought aluminium knob, knurled side, finger dimple (size assumed until measured)
-    r = KNOB_D / 2
-    z0 = dish_z(r) + 0.7
-    z1 = z0 + KNOB_H
-    k = cyl(r, z0, z1)
-    S(k, S(cyl(r + 1, z1 - 0.6, z1 + 1),
-           tb.createCylinderOrCone(P(0, 0, z1 - 0.6), r / 10, P(0, 0, z1 + 1), (r - 1.6) / 10)))
-    for i in range(KNOB_KNURL):
-        S(k, cyl(0.45, z0 - 1, z1 + 1, polar(r + 0.15, 360.0 * i / KNOB_KNURL)))
+def rotated(pts, deg):
+    c, n = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return [(x * c - y * n, x * n + y * c) for x, y in pts]
+
+
+def make_knob_set():  # printed knob on a 608ZZ, non-rotating hub (LED inside, presses the MX), EC11 gear
+    r, z1 = KNOB_D / 2, KNOB_TOP
+    knob = cyl(r, z1 - KNOB_CAP, z1)
+    S(knob, S(cyl(r + 1, z1 - 0.6, z1 + 1),                                            # top edge chamfer
+              tb.createCylinderOrCone(P(0, 0, z1 - 0.6), r / 10, P(0, 0, z1 + 1), (r - 1.6) / 10)))
     R = (KNOB_DIMPLE[1] ** 2 + KNOB_DIMPLE[2] ** 2) / (2 * KNOB_DIMPLE[2])
     dx, dy = polar(KNOB_DIMPLE[0], KNOB_DIMPLE[3])
-    S(k, tb.createSphere(P(dx, dy, z1 + R - KNOB_DIMPLE[2]), R / 10))
-    S(k, cyl(3.05, z0 - 1, z0 + 12))
-    return k
+    S(knob, tb.createSphere(P(dx, dy, z1 + R - KNOB_DIMPLE[2]), R / 10))
+    U(knob, ring(BRG[1] / 2 - 0.025, 13.0, BRG_Z0, BRG_Z1 + 0.1))                      # bearing tube, press fit
+    U(knob, S(prism(rotated(spur_profile(KNOB_T, GEAR_M), -80.0), KNOB_GEAR[0], KNOB_GEAR[1]),   # tooth faces the EC11
+              cyl(8.0, KNOB_GEAR[0] - 1, KNOB_GEAR[1] + 1)))
+    S(knob, cyl(BRG[1] / 2 - 0.025, BRG_Z0, BRG_Z1),                                  # bearing seat: gear ledge below, cap above
+         cyl(7.0, BRG_Z1 - 0.1, BRG_Z1 + 0.6),                                      # clear of the inner race
+         cyl(PIPE_HOLE_D / 2, BRG_Z1 - 1, z1 + 1))                                      # lens
+    hub = U(cyl(BRG[0] / 2 - 0.025, BRG_Z0, BRG_Z1),                                    # post through the inner race
+            cyl(5.5, BRG_Z0 - 0.5, BRG_Z0),                                             # shoulder under the inner race
+            cyl(SLEEVE[0] - 0.2, HUB_GUIDE_Z0, BRG_Z0 - 0.5),                           # guide, 0.2 in the sleeve
+            box(5.0, 19.5, -2.0, 2.0, ARM[0], ARM[1], 80))                              # arm onto the MX stem (anti-rotation in the slot)
+    S(hub, cyl(LED_BODY_D / 2, LED_Z + 1, BRG_Z1 + 1), cyl(3.05, HUB_GUIDE_Z0 - 1, LED_Z + 1))   # LED glued in, wires down
+    gear = S(prism(rotated(spur_profile(EC11_T, GEAR_M), 100.0 - 180.0 / EC11_T), EC11_GEAR[0], EC11_GEAR[1], EC11_XY),
+             cyl(2.95, EC11_GEAR[0] - 1, EC11_GEAR[1] + 1, EC11_XY))                    # gap faces the knob; press on the knurl
+    return {'DRM_Knob': knob, 'DRM_Hub': hub, 'DRM_EC11Gear': gear}
 
 
 def make_ref():
@@ -368,10 +434,14 @@ def make_ref():
         e = 5.9 if y > 0 else -5.9                                                     # lug from the body edge to the pin
         U(ec, box(x - 0.45, x + 0.45, y - 0.15, y + 0.15, bot - 3.5, bot + 0.5),
               box(x - 0.45, x + 0.45, min(e, y), max(e, y), bot, bot + 0.5))
-    out['REF_DRM_EC11'] = ec
-    out['REF_DRM_Knob'] = make_knob()
-    out['REF_DRM_LED'] = U(cyl(2.9, LED_Z, LED_Z + 1, PIPE), cyl(2.5, LED_Z + 1, LED_Z + 8.6, PIPE))
-    out['REF_DRM_Rod'] = cyl(PIPE_D / 2, LED_Z + 8.8, dish_z(math.hypot(*PIPE)), PIPE)
+    out['REF_DRM_EC11'] = xform(ec, ((1, 0, 0, EC11_XY[0]), (0, 1, 0, EC11_XY[1]), (0, 0, 1, 0)))
+    out['REF_DRM_LED'] = U(cyl(2.9, LED_Z, LED_Z + 1), cyl(2.5, LED_Z + 1, LED_TOP))
+    out['REF_DRM_Lens'] = cyl(PIPE_D / 2, LED_TOP + 0.5, KNOB_TOP)                    # acrylic piece glued in the knob
+    out['REF_DRM_Bearing'] = ring(BRG[0] / 2, BRG[1] / 2, BRG_Z0, BRG_Z1)
+    mx, (x, y) = MX_PLATE, MX_XY
+    out['REF_DRM_MX'] = U(box(x - 6.95, x + 6.95, y - 6.95, y + 6.95, mx - 5, mx),   # 13.9 housing in the 14.0 cut-out box(x - 7.8, x + 7.8, y - 7.8, y + 7.8, mx, mx + 6.6),
+                          box(x - 2, x + 2, y - 2, y + 2, mx + 6.6, mx + 11.6),
+                          cyl(0.75, mx - 8.3, mx - 5, (x - 3.81, y + 2.54)), cyl(0.75, mx - 8.3, mx - 5, (x + 2.54, y + 5.08)))
     # box speaker jack / switch: body face (box y 123.7) against the panel's inner face
     out['REF_DRM_DCjack'] = box_copy('REF_DCjack', ((1, 0, 0, AX + JACK[0] - 160), (0, 1, 0, AY + PANEL_Y - 123.7),
                                                     (0, 0, 1, JACK[1] - 24)))
@@ -384,7 +454,7 @@ def make_ref():
 
 
 MAKERS = {'Plinth': make_plinth, 'Chamber': make_chamber, 'Bay': make_bay, 'Tray': make_tray,
-          'Shell': make_shell, 'Ref': make_ref}
+          'Shell': make_shell, 'Ref': make_ref, 'Knob': make_knob_set}
 
 
 def delete_part(part):

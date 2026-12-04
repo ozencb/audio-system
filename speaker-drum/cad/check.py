@@ -4,12 +4,18 @@ import adsk.core
 import adsk.fusion
 
 AX, AY = 325.0, 65.0
-PRINTED = ('DRM_Plinth', 'DRM_Chamber', 'DRM_Bay', 'DRM_Tray', 'DRM_Shell', 'DRM_Top')
+PRINTED = ('DRM_Plinth', 'DRM_Chamber', 'DRM_Bay', 'DRM_Tray', 'DRM_Shell', 'DRM_Top', 'DRM_Knob', 'DRM_Hub', 'DRM_EC11Gear')
+MOVING = ('DRM_Knob', 'DRM_Hub', 'REF_DRM_Lens', 'REF_DRM_LED', 'REF_DRM_Bearing')   # go down with a press
+STROKE, KNOB_GEAR_FACE = 3.0, 6.0                  # keep in sync with build.py
 BAF_Z1, TUBE_TOP = 47.5, 183.5                     # keep in sync with build.py
 DISH_FLOOR = TUBE_TOP + 2.0
+DISH_SPH_R = (60.0 ** 2 + 5.0 ** 2) / (2 * 5.0)
+KNOB_TOP = DISH_FLOOR + DISH_SPH_R - math.sqrt(DISH_SPH_R ** 2 - 22.0 ** 2)   # flush with the dish at r 22
+CHAMBER_CM3 = 346.0000                              # DRM_Chamber as printed 2026-12-05: must not change
 # overlaps that are intended (tool, tool) -> reason
 EXPECTED = {frozenset(('DRM_Tray', 'REF_DRM_EC11')): 'nut seat on tower roof',
-            frozenset(('REF_DRM_EC11', 'REF_DRM_Knob')): 'knob on the shaft'}
+            frozenset(('DRM_Knob', 'REF_DRM_Bearing')): 'bearing pressed into the knob',
+            frozenset(('DRM_EC11Gear', 'REF_DRM_EC11')): 'gear pressed onto the knurl'}
 
 app = adsk.core.Application.get()
 design = adsk.fusion.Design.cast(app.activeProduct)
@@ -35,7 +41,7 @@ def cyl(r, z0, z1):
 def main():
     bodies = [b for b in root.bRepBodies if b.name.startswith(('DRM_', 'REF_DRM_'))]
     names = {b.name for b in bodies}
-    for n in PRINTED + ('REF_DRM_Driver', 'REF_DRM_Amp', 'REF_DRM_EC11', 'REF_DRM_Rod'):
+    for n in PRINTED + ('REF_DRM_Driver', 'REF_DRM_Amp', 'REF_DRM_EC11', 'REF_DRM_Lens', 'REF_DRM_Bearing', 'REF_DRM_MX'):
         check('present ' + n, n in names, n in names, 'yes')
 
     for n in PRINTED:
@@ -79,8 +85,10 @@ def main():
         d = mm.measureMinimumDistance(body('REF_DRM_Amp'), body(n)).value * 10
         check('amp clearance to ' + n, '%.2f' % d, d >= 0 if n == 'DRM_Tray' else d >= 5, '>= 5' if n != 'DRM_Tray' else '>= 0')
     ec = body('REF_DRM_EC11').boundingBox
-    above = ec.maxPoint.z * 10 - DISH_FLOOR
-    check('EC11 shaft above dish floor', '%.1f' % above, 9 <= above <= 16, '9-16')
+    below = TUBE_TOP - ec.maxPoint.z * 10
+    check('EC11 shaft under the top plate', '%.1f' % below, below >= 0.5, '>= 0.5')
+    vol = body('DRM_Chamber').volume
+    check('chamber unchanged since print', '%.4f' % vol, abs(vol - CHAMBER_CM3) < 0.001, '%.4f' % CHAMBER_CM3)
     seat = tb.copy(body('DRM_Top'))                    # plate underside away from the screw bosses
     tb.booleanOperation(seat, cyl(80, TUBE_TOP - 20, TUBE_TOP + 20), adsk.fusion.BooleanTypes.IntersectionBooleanType)
     tp = seat.boundingBox
@@ -96,7 +104,7 @@ def main():
         tb.booleanOperation(b, tb.copy(body('DRM_Top')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
         gap = (b.boundingBox.minPoint.z - t.boundingBox.maxPoint.z) * 10 if t.volume > 0 and b.volume > 0 else -1
         check('top screw %d plate/tab gap' % g, '%.2f' % gap, 0.2 <= gap <= 0.4, '0.3')
-    for n in ('DRM_Bay', 'DRM_Tray', 'REF_DRM_EC11', 'REF_DRM_Knob'):
+    for n in ('DRM_Bay', 'DRM_Tray', 'REF_DRM_EC11'):
         d = mm.measureMinimumDistance(body('DRM_Top'), body(n)).value * 10
         check('top plate gap to ' + n, '%.2f' % d, d >= 0.45, '>= 0.45')
     for name, ang, want in (('key rib in plate groove', 90.0, True), ('no rib elsewhere', 270.0, False)):
@@ -105,15 +113,61 @@ def main():
         tb.booleanOperation(probe, tb.copy(body('DRM_Top')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
         hit = probe.volume > 0
         check(name, hit, hit == want, str(want))
-    ecb = ec.minPoint.z * 10                            # EC11 is pushed up into the tower from below the tray
-    ob = adsk.core.OrientedBoundingBox3D.create(adsk.core.Point3D.create(AX / 10, AY / 10, (ecb + 130) / 20),
-                                                adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, 1, 0),
-                                                1.34, 1.64, (ecb - 130) / 10)   # 11.7 body + pins at y -7.5 / +7.0
-    path = tb.createBox(ob)
-    tb.booleanOperation(path, tb.copy(body('DRM_Tray')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
-    check('EC11 fits in from below the tray', '%.1f mm3' % (path.volume * 1000), path.volume * 1000 < 0.01, '0')
-    rod = body('REF_DRM_Rod').boundingBox
-    check('rod top at dish surface', '%.1f' % (rod.maxPoint.z * 10), DISH_FLOOR < rod.maxPoint.z * 10 < DISH_FLOOR + 2.5, 'dish z')
+    def column_below(bb, top, grow=0.1):               # material of the tray in the part's footprint, from below the tray up to top
+        ob = adsk.core.OrientedBoundingBox3D.create(
+            adsk.core.Point3D.create((bb.minPoint.x + bb.maxPoint.x) / 2, (bb.minPoint.y + bb.maxPoint.y) / 2, (top / 10 + 13) / 2),
+            adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, 1, 0),
+            bb.maxPoint.x - bb.minPoint.x + grow / 5, bb.maxPoint.y - bb.minPoint.y + grow / 5, top / 10 - 13)
+        path = tb.createBox(ob)
+        tb.booleanOperation(path, tb.copy(body('DRM_Tray')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+        return path.volume * 1000
+    v = column_below(ec, ec.minPoint.z * 10 + 10.0)    # EC11 is pushed up into its tower from below: body + pins
+    check('EC11 fits in from below the tray', '%.1f mm3' % v, v < 0.01, '0')
+    mx = body('REF_DRM_MX')
+    mxb = mx.boundingBox
+    lower = tb.copy(mx)                                 # 14 x 14 housing + pins under the plate: column must be clear
+    tb.booleanOperation(lower, tb.createBox(adsk.core.OrientedBoundingBox3D.create(
+        adsk.core.Point3D.create((mxb.minPoint.x + mxb.maxPoint.x) / 2, (mxb.minPoint.y + mxb.maxPoint.y) / 2, mxb.minPoint.z + 0.415),
+        adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, 1, 0), 3, 3, 0.83)), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+    v = column_below(lower.boundingBox, mxb.minPoint.z * 10 + 8.3, 0.0)
+    check('MX fits (housing column clear)', '%.1f mm3' % v, v < 0.01, '0')
+    for n, lim in (('REF_DRM_MX', 2.0),):
+        d = mm.measureMinimumDistance(body('REF_DRM_Amp'), body(n)).value * 10
+        check('amp clearance to ' + n, '%.2f' % d, d >= lim, '>= %.0f' % lim)
+    knob, hub, eg = body('DRM_Knob'), body('DRM_Hub'), body('DRM_EC11Gear')
+    kb, gb, hb, tr = knob.boundingBox, eg.boundingBox, hub.boundingBox, body('DRM_Tray').boundingBox
+    kt = kb.maxPoint.z * 10
+    check('knob top flush with dish', '%.2f' % kt, abs(kt - KNOB_TOP) < 0.3, '%.2f +-0.3' % KNOB_TOP)
+    d = mm.measureMinimumDistance(knob, body('DRM_Top')).value * 10
+    check('knob/plate radial gap', '%.2f' % d, 0.4 <= d <= 0.6, '0.4-0.6')
+    d = mm.measureMinimumDistance(hub, body('DRM_Tray')).value * 10
+    check('hub/sleeve radial gap', '%.2f' % d, 0.15 <= d <= 0.25, '0.15-0.25')
+    top, floor = tr.maxPoint.z * 10, tr.minPoint.z * 10 + 3.5
+    eng = min(top - max(hb.minPoint.z * 10 - s, floor) for s in (0, STROKE))
+    check('hub engagement over the stroke', '%.1f' % eng, eng >= 12, '>= 12')
+    c = lambda b: ((b.minPoint.x + b.maxPoint.x) * 5, (b.minPoint.y + b.maxPoint.y) * 5)
+    cd = math.dist(c(kb), c(gb))
+    check('gear centre distance', '%.2f' % cd, abs(cd - 24) < 0.01, '24')
+    k0 = kb.minPoint.z * 10
+    ov = min(min(k0 + KNOB_GEAR_FACE - s, gb.maxPoint.z * 10) - max(k0 - s, gb.minPoint.z * 10) for s in (0, STROKE))
+    check('gear face overlap over the stroke', '%.1f' % ov, ov >= 3, '>= 3')
+    d = mm.measureMinimumDistance(hub, body('REF_DRM_MX')).value * 10
+    check('hub arm rests on the MX stem', '%.2f' % d, d < 0.05, '0')
+    fixed = [b for b in root.bRepBodies if b.name.startswith(('DRM_', 'REF_DRM_')) and b.name not in MOVING and b.name != 'REF_DRM_MX']
+    mv = adsk.core.Matrix3D.create()
+    mv.translation = adsk.core.Vector3D.create(0, 0, -STROKE / 10)
+    hit = 0.0
+    for n in MOVING:
+        m = tb.copy(body(n))
+        tb.transform(m, mv)
+        for f in fixed:
+            t = tb.copy(m)
+            tb.booleanOperation(t, tb.copy(f), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+            if frozenset((n, f.name)) not in EXPECTED:
+                hit += t.volume * 1000
+    check('pressed %.0f mm: no collisions' % STROKE, '%.1f mm3' % hit, hit < 0.5, '< 0.5')
+    lens = body('REF_DRM_Lens').boundingBox.maxPoint.z * 10
+    check('lens top flush with knob top', '%.2f' % lens, abs(lens - KNOB_TOP) < 0.05, '%.2f' % KNOB_TOP)
 
     col = adsk.core.ObjectCollection.create()
     for b in bodies:
