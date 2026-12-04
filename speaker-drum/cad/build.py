@@ -73,7 +73,8 @@ EC11_PANEL = EC11_GEAR[1] - 20.0                    # EC11 mounting face: shaft 
 EC11_SHAFT_L = 20.0                                 # datasheet L (20K9): shaft top above the mounting face
 MX_XY = (17.0 * math.cos(math.radians(80)), 17.0 * math.sin(math.radians(80)))
 SLEEVE = (7.2, 9.0, KNOB_GEAR[0] - STROKE - 0.5)    # hub sleeve inner / outer radius, top z (clears the pressed knob gear)
-HUB_GUIDE_Z0 = 152.0                                # hub guide bottom at rest: >= 12 engaged in the sleeve over the stroke
+HUB_GUIDE_Z0 = 148.5                                # hub guide bottom at rest: guided by sleeve + floor bore (no-jam L/44 >= 0.5),
+                                                    # pressed it stays 2 above the bay floor for the LED wires
 ARM = (KNOB_GEAR[0] - 1.2 - 3.0, KNOB_GEAR[0] - 1.2)   # hub arm onto the MX stem (moves with the knob)
 MX_PLATE = ARM[0] - 11.6                            # MX plate top: stem top touches the arm at rest
 LED_TOP = BRG_Z1 - 0.3                              # LED dome top, in the hub post
@@ -290,11 +291,10 @@ def make_tray():
     mx, my = MX_XY                                       # MX shelf: 14 x 14 plate cut-out, housing + pins below
     mxt = S(box(mx - 9, mx + 9, my - 9, my + 9, TRAY_Z1 - 0.5, MX_PLATE),
             box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z1, MX_PLATE - 1.5),
-            box(mx - 7, mx + 7, my - 7, my + 7, MX_PLATE - 2, MX_PLATE + 1),
+            box(mx - 7.05, mx + 7.05, my - 7.05, my + 7.05, MX_PLATE - 2, MX_PLATE + 1),   # 14.1: FDM holes print small
             box(mx - 3, mx + 3, my + 6, my + 10, TRAY_Z0 - 1, TRAY_Z1 + 2))  # wire slot, outward, through the floor
     sleeve = S(ring(SLEEVE[0], SLEEVE[1], TRAY_Z1 - 0.5, SLEEVE[2]),
-               box(SLEEVE[0] - 1, SLEEVE[1] + 1, -2.5, 2.5, ARM[0] - STROKE - 0.5, SLEEVE[2] + 1, 80),   # arm slot
-               box(SLEEVE[0] - 1, SLEEVE[1] + 1, -2.5, 2.5, TRAY_Z1, HUB_GUIDE_Z0 + 4, 135))            # LED wire exit
+               box(SLEEVE[0] - 1, SLEEVE[1] + 1, -2.5, 2.5, ARM[0] - STROKE - 0.5, SLEEVE[2] + 1, 80))   # arm slot
     U(tray, tower, mxt, sleeve)
     S(tray, box(ex - 6.8, ex + 6.8, ey - 9.5, ey + 9.5, TRAY_Z0 - 1, m),             # encoder goes in from below
          box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z0 - 1, MX_PLATE - 1.5),     # MX housing + pins

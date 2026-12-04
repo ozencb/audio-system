@@ -74,9 +74,10 @@ stack (the core) that slides out of the shell from below.
   rides in the sleeve slot, so it can't turn. Turning drives the **EC11** (24 mm off-axis, toward the front)
   through a printed 2 : 1 gear (module 1, 32 : 16).
 - **Status LED:** glued into the hub's post, just under a short Ø3 acrylic piece glued into the knob's centre:
-  the LED never turns, the acrylic turns with the knob. Its wires run down through the hub and leave above the tray floor.
-- **EC11:** cut off its two mounting legs (no PCB) and press the gear onto the knurl, top flush with the shaft end.
-  It goes into its tower from below: the tower is 13.6 × 19 mm inside because the pin rows sit 7.5 / 7.0 mm
+  the LED never turns, the acrylic turns with the knob. Its wires run down through the hub and the tray floor, then
+  under the tray to the front Ø8 wire hole. Keep the resistors at the ESP32 end: only bare wires fit through the hub.
+- **EC11:** cut off its two mounting legs (no PCB). It goes into its tower from below (the gear is pressed on from
+  above afterwards: it can't pass the roof hole): the tower is 13.6 × 19 mm inside because the pin rows sit 7.5 / 7.0 mm
   off-axis, and the roof has reliefs for the two 0.7 mm locating tabs. The model assumes L = 20 (20K9).
 
 ### Printing
@@ -141,9 +142,11 @@ seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` 
 3. Solder per [`wiring-soldering.html`](wiring-soldering.html): driver wires, then the 24 V pair threaded up the conduit.
 4. Bay onto the chamber (gasket on the rim, 4× M3×8). Driver onto the baffle from below (gasket, 4× M4).
    Airtight check now: press the cone gently, it should return slowly. Then plinth onto the chamber (4× M3×10),
-   EC11 (gear on) pushed up into its tower from below (nut on the bushing), MX switch snapped into its shelf,
-   tray onto the bay (4× M3×8). LED glued into the hub, wires down through the hub; hub into the sleeve, arm in the slot.
-   Bearing pressed into the knob, lens glued in; knob onto the hub post.
+   EC11 pushed up into its tower from below, nut on the bushing, then the gear pressed onto the shaft from above
+   (top flush with the shaft end). MX switch snapped into its shelf, tray onto the bay (4× M3×8).
+   LED glued into the hub, wires down through the hub and tray floor; hub into the sleeve, arm in the slot.
+   Bearing pressed into the knob, lens glued in; knob onto the hub post, inner race glued to the post
+   (nothing else holds the knob down).
 5. Top plate onto the shell (3× M3×8 self-tapping from inside, before the core goes in).
 6. Slide the core up into the shell along the grooves (the knob comes up through its well) until the plinth meets
    the bottom tabs; 3× M3×8 from below. Feet on.

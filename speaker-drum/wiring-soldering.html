@@ -321,8 +321,8 @@ const STEPS = {
   3: ["Step 3 · 5 V and ground", "Only after the buck reads 5.0 V. The buck's OUT− is the star ground: every 5 V-side ground comes back there or through the ESP32's GND pins."],
   4: ["Step 4 · DAC ↔ ESP32", "Wires onto the pin stubs, not into the holes. Keep the clock and I2S wires short and together, along the board's edge, away from the antenna end."],
   5: ["Step 5 · Audio to the amp and driver", "Twist LROUT, ROUT and AGND together to the amp. Solder the driver pair before the driver goes on the baffle; feed it up through the bay floor and tray, then hot-glue the bay-floor hole. Set the amp's gain pot to about ¾ before the first power-up."],
-  6: ["Step 6 · Knob: EC11 + MX switch", "EC11: cut off its two mounting legs, solder A, C (middle) and B, press the printed gear onto the knurl (top flush with the shaft end), then push it up into its tower from below the tray (before the tray goes on the bay), nut on top; wires out through the floor slot. MX switch: snap it into its shelf from above, two wires (no polarity) out through the floor slot. The ESP32's internal pull-ups are used: no resistors or caps needed."],
-  7: ["Step 7 · Status LED", "Each resistor soldered straight onto its LED leg, heat-shrink over it, then the wire to the ESP32. Thread the wires down through the knob hub, glue the LED into the hub's post (dome at the top), and lead the wires out of the sleeve's side exit above the tray floor with ~2 cm of slack for the 3 mm press stroke."],
+  6: ["Step 6 · Knob: EC11 + MX switch", "EC11: cut off its two mounting legs, solder A, C (middle) and B, push it up into its tower from below the tray (before the tray goes on the bay), nut on top, then press the printed gear onto the knurl from above (top flush with the shaft end): the gear can't pass the roof hole. Wires out through the floor slot. MX switch: snap it into its shelf from above, two wires (no polarity) out through the floor slot. The ESP32's internal pull-ups are used: no resistors or caps needed."],
+  7: ["Step 7 · Status LED", "Four bare wires on the LED legs (stagger the joints, heat-shrink each): resistors don't fit through the hub, so they sit at the ESP32 end, in line with the wire, heat-shrink over them. Thread the wires down through the knob hub and the tray floor, glue the LED into the hub's post (dome at the top), and run the wires under the tray to the front Ø8 hole and up to the ESP32, with ~2 cm of slack for the 3 mm press stroke."],
 };
 const S = [];
 const W = (step, net, a, b, what, bend) => S.push({ step, net, a, b, what, bend });
@@ -367,9 +367,9 @@ W(6, "key", PT["J3.41"], PT["ENC.S1"], "GPIO41 → MX switch, one pin (no polari
 W(6, "gnd", PT["ENC.C"], PT["ENC.S2"], "EC11 C → MX switch, other pin: shared ground. The EC11's own push switch stays unused.", 50);
 
 W(7, "v33", PT["J1.3V3"], PT["LED.+"], "3V3 → LED anode (long leg).", 40);
-R(7, "330", PT["LED.R"], PT["LED.Rr"], "330 Ω (orange-orange-brown) soldered onto the red leg.");
-R(7, "100", PT["LED.G"], PT["LED.Gr"], "100 Ω (brown-black-brown) onto the green leg.");
-R(7, "100", PT["LED.B"], PT["LED.Br"], "100 Ω onto the blue leg.");
+R(7, "330", PT["LED.R"], PT["LED.Rr"], "330 Ω (orange-orange-brown) in the red wire, at the ESP32 end.");
+R(7, "100", PT["LED.G"], PT["LED.Gr"], "100 Ω (brown-black-brown) in the green wire, at the ESP32 end.");
+R(7, "100", PT["LED.B"], PT["LED.Br"], "100 Ω in the blue wire, at the ESP32 end.");
 W(7, "led", PT["LED.Rr"], PT["J1.7"], "Red → GPIO7.", -30);
 W(7, "led", PT["LED.Gr"], PT["J1.10"], "Green → GPIO10.", -30);
 W(7, "led", PT["LED.Br"], PT["J1.11"], "Blue → GPIO11.", -30);

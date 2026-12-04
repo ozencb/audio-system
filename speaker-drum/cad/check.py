@@ -142,9 +142,17 @@ def main():
     check('knob/plate radial gap', '%.2f' % d, 0.4 <= d <= 0.6, '0.4-0.6')
     d = mm.measureMinimumDistance(hub, body('DRM_Tray')).value * 10
     check('hub/sleeve radial gap', '%.2f' % d, 0.15 <= d <= 0.25, '0.15-0.25')
-    top, floor = tr.maxPoint.z * 10, tr.minPoint.z * 10 + 3.5
+    top, floor = tr.maxPoint.z * 10, tr.minPoint.z * 10   # sleeve + floor bore both guide the hub
     eng = min(top - max(hb.minPoint.z * 10 - s, floor) for s in (0, STROKE))
-    check('hub engagement over the stroke', '%.1f' % eng, eng >= 12, '>= 12')
+    mu = eng / 44.0                                     # edge press at r 22 vs MX reaction at r 17 (+22): locks if mu >= L / 44
+    check('hub no-jam friction limit', '%.2f' % mu, mu >= 0.5, '>= 0.5')
+    gap = hb.minPoint.z * 10 - STROKE - (body('DRM_Bay').boundingBox.minPoint.z * 10 + 4.0)
+    check('LED wires under the pressed hub', '%.1f' % gap, gap >= 1.8, '>= 1.8')
+    probe = tb.createBox(adsk.core.OrientedBoundingBox3D.create(   # MX cut-out, FDM holes print ~0.1 small
+        adsk.core.Point3D.create((mxb.minPoint.x + mxb.maxPoint.x) / 2, (mxb.minPoint.y + mxb.maxPoint.y) / 2, mxb.minPoint.z + 0.415),
+        adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, 1, 0), 1.41, 1.41, 0.83))
+    tb.booleanOperation(probe, tb.copy(body('DRM_Tray')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+    check('MX cut-out >= 14.1', '%.1f mm3' % (probe.volume * 1000), probe.volume * 1000 < 0.01, '0')
     c = lambda b: ((b.minPoint.x + b.maxPoint.x) * 5, (b.minPoint.y + b.maxPoint.y) * 5)
     cd = math.dist(c(kb), c(gb))
     check('gear centre distance', '%.2f' % cd, abs(cd - 24) < 0.01, '24')
