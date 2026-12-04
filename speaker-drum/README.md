@@ -54,7 +54,7 @@ stack (the core) that slides out of the shell from below.
 | Plinth | 3–41.5 | Dispersion cone (Ø60), back panel with DC jack + power switch, 2 struts, wire spine |
 | Chamber | 41.5–139.5 | Sealed acoustic chamber, ≈ 2.2–2.3 L net (box speaker: 2.77 L, so a little less bass). Driver hangs under the baffle |
 | Bay | 139.5–183 | Closes the chamber; ventilated ring around the electronics |
-| Tray | 146.5–183 | All boards (same layout as the box speaker's mount plate), EC11 tower, light-pipe column |
+| Tray | 146.5–183 | All boards (same layout as the box speaker's mount plate), EC11 tower (open underneath), light-pipe column |
 | Shell | 3–183.5 | 2.5 mm tube, Ø2.05 holes (≈ 35 % open where the sound exits), keyed tongue on top |
 | Top plate | 183.5–190.5 | Dish around the knob, Ø3.2 light-pipe hole, screwed to the shell from below |
 
@@ -68,7 +68,10 @@ stack (the core) that slides out of the shell from below.
 - **Power switch:** mounted sideways so its body clears the driver: the lever moves left / right.
 - **Status LED:** 5 mm RGB LED pushed up through the tray floor until its flange stops; a Ø3 acrylic rod
   carries the light to the top plate.
-- **Knob:** not designed yet (printed later). The model has a Ø44 × 13 placeholder on the EC11's 6 mm D-shaft.
+- **Knob:** not designed yet (printed later). The model has a Ø44 × 13 placeholder on the EC11's Ø6 knurled shaft.
+- **EC11:** cut off its two mounting legs (no PCB). It goes into the tower from below, pins first-up: the tower is
+  13.6 × 19 mm inside because the pin rows sit 7.5 / 7.0 mm off-axis. The roof has reliefs for the two 0.7 mm locating tabs.
+  A shorter shaft (L = 15 / 18.5 / 19) ends lower: set `EC11_SHAFT_L` in `build.py` before designing the knob.
 
 ### Printing
 
@@ -98,9 +101,9 @@ seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` 
 | DC jack | 5.5×2.5 mm panel socket, nut mount (same as the box speaker) | 1 |
 | Power switch | Toggle, M12 bushing, 15 mm lever (same as the box speaker) | 1 |
 | Buck | MP1584, set to 5.0 V before connecting | 1 |
-| Knob | EC11 rotary encoder with push switch, 6 mm D-shaft, M7 bushing + nut | 1 |
+| Knob | EC11 rotary encoder with push switch, M7 bushing + nut, Ø6 knurled shaft (18 teeth), L = 20 mm (20K9) | 1 |
 | Status LED | 5 mm RGB, common anode + 330 Ω + 2× 100 Ω | 1 |
-| Light pipe | Ø3 mm clear acrylic rod, ≈ 11.5 mm | 1 |
+| Light pipe | Ø3 mm clear acrylic rod, ≈ 9.5 mm | 1 |
 | Mono sum | 10 kΩ resistor | 2 |
 
 **Hardware & consumables**
@@ -127,7 +130,7 @@ seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` 
 3. Solder per [`wiring-soldering.html`](wiring-soldering.html): driver wires, then the 24 V pair threaded up the conduit.
 4. Bay onto the chamber (gasket on the rim, 4× M3×8). Driver onto the baffle from below (gasket, 4× M4).
    Airtight check now: press the cone gently, it should return slowly. Then plinth onto the chamber (4× M3×10),
-   tray onto the bay (4× M3×8), EC11 into the tower, LED into its column.
+   EC11 and LED pushed up into the tray from below (nut on the EC11 bushing), then tray onto the bay (4× M3×8).
 5. Top plate onto the shell (3× M3×8 self-tapping from inside, before the core goes in), light pipe into its hole.
 6. Slide the core up into the shell along the grooves until the plinth meets the bottom tabs; 3× M3×8 from below. Feet on.
 7. Check: plays; volume and presses work; amp and adapter not hot after 30 min loud; no hiss/hum at volume 0.

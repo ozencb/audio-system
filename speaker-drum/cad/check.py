@@ -105,6 +105,13 @@ def main():
         tb.booleanOperation(probe, tb.copy(body('DRM_Top')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
         hit = probe.volume > 0
         check(name, hit, hit == want, str(want))
+    ecb = ec.minPoint.z * 10                            # EC11 is pushed up into the tower from below the tray
+    ob = adsk.core.OrientedBoundingBox3D.create(adsk.core.Point3D.create(AX / 10, AY / 10, (ecb + 130) / 20),
+                                                adsk.core.Vector3D.create(1, 0, 0), adsk.core.Vector3D.create(0, 1, 0),
+                                                1.34, 1.64, (ecb - 130) / 10)   # 11.7 body + pins at y -7.5 / +7.0
+    path = tb.createBox(ob)
+    tb.booleanOperation(path, tb.copy(body('DRM_Tray')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+    check('EC11 fits in from below the tray', '%.1f mm3' % (path.volume * 1000), path.volume * 1000 < 0.01, '0')
     rod = body('REF_DRM_Rod').boundingBox
     check('rod top at dish surface', '%.1f' % (rod.maxPoint.z * 10), DISH_FLOOR < rod.maxPoint.z * 10 < DISH_FLOOR + 2.5, 'dish z')
 

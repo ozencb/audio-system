@@ -51,7 +51,8 @@ DISH_R, DISH_DEPTH = 60.0, 5.0                      # concave centre dish radius
 INSERT_Z0 = TUBE_TOP                                # plate underside
 DISH_SPH_R = (DISH_R ** 2 + DISH_DEPTH ** 2) / (2 * DISH_DEPTH)
 DISH_FLOOR = SH_TOP1 - DISH_DEPTH
-EC11_PANEL = TUBE_TOP - 9.5                         # tower roof +0..+2, bushing +2..+9 (under the insert)
+EC11_PANEL = TUBE_TOP - 7.5                         # EC11 mounting face = tower roof underside; roof +0..+2, bushing +0..+7
+EC11_SHAFT_L = 20.0                                 # datasheet L (20K9): shaft top above the mounting face
 LED_Z = EC11_PANEL - 7                              # LED flange bottom; rod sits on the LED dome
 PIPE = (33.8, -9.1)                                  # 35 from the axis at 345 deg (right of the knob)
 PIPE_D, PIPE_HOLE_D, LED_BODY_D = 3.0, 3.2, 5.2        # acrylic light pipe; 5 mm LED body bore (box speaker)
@@ -233,15 +234,18 @@ def make_tray():
         S(tray, cyl(CLR_M3 / 2, TRAY_Z0 - 1, TRAY_Z1 + 1, p))
     for p in TRAY_WIRE_HOLES:
         S(tray, cyl(4, TRAY_Z0 - 1, TRAY_Z1 + 1, p))
-    tower = S(box(-8.2, 8.2, -8.2, 8.2, TRAY_Z1 - 0.5, EC11_PANEL + 2),
-              box(-6.8, 6.8, -6.8, 6.8, TRAY_Z1, EC11_PANEL),
-              box(-5, 5, -9, -6, TRAY_Z1, EC11_PANEL - 6),
-              cyl(3.6, EC11_PANEL - 1, EC11_PANEL + 3))
+    tower = S(box(-8.2, 8.2, -11, 11, TRAY_Z1 - 0.5, EC11_PANEL + 2),      # pins stick out to y -7.5 / +7.0
+              box(-6.8, 6.8, -9.5, 9.5, TRAY_Z1, EC11_PANEL),
+              box(-5, 5, -12, -9, TRAY_Z1, EC11_PANEL - 6),                 # wire slot (A/C/B side)
+              cyl(3.6, EC11_PANEL - 1, EC11_PANEL + 3),
+              box(-1.3, 1.3, 5.6, 7.0, EC11_PANEL - 0.1, EC11_PANEL + 1),  # reliefs for the 0.7 locating tabs
+              box(-1.3, 1.3, -7.0, -5.6, EC11_PANEL - 0.1, EC11_PANEL + 1))
     col = S(cyl(5, TRAY_Z1 - 0.5, INSERT_Z0 - 0.5, PIPE),
             cyl(LED_BODY_D / 2, LED_Z, LED_Z + 8.6, PIPE), cyl(PIPE_HOLE_D / 2, LED_Z + 8, INSERT_Z0, PIPE),
             box(PIPE[0] - 2, PIPE[0] + 2, PIPE[1] - 6, PIPE[1], TRAY_Z1, LED_Z - 2))
     U(tray, tower, col)
     S(tray, cyl(3.05, TRAY_Z0 - 1, LED_Z + 1, PIPE))      # LED goes in from below; flange stops at the body bore
+    S(tray, box(-6.8, 6.8, -9.5, 9.5, TRAY_Z0 - 1, TRAY_Z1 + 0.1))   # EC11 goes in from below: bushing up through the roof
     for x0, x1 in ((18.5, 25.7), (58.3, 65.5)):          # box strap screw posts: ESP32 is glued to the rails
         S(tray, box(x0, x1, 2.5, 11.5, TRAY_Z1, TRAY_Z1 + 16))
     for x0, x1 in ((18.5, 33.5), (50.5, 65.5)):
@@ -356,10 +360,15 @@ def make_ref():
     for src, dst in (('REF_ESP32S3_DevKitC', 'ESP32'), ('REF_PCM5102A', 'DAC'),
                      ('REF_Amp_XH-M542', 'Amp'), ('REF_Buck_MP1584', 'Buck')):
         out['REF_DRM_' + dst] = box_copy(src, TRAY_M)
-    b = EC11_PANEL + 2
-    ec = U(box(-6, 6, -6.25, 6.25, EC11_PANEL - 6.5, EC11_PANEL), cyl(3.4, b, b + 7),   # datasheet: 20 above the
-           cyl(3, b + 7, b + 20), cyl(5.5, b, b + 2))                                   # mounting face, M7 bushing
-    out['REF_DRM_EC11'] = S(ec, box(-0.5, 0.5, -4, 4, b + 17, b + 21))
+    m, bot = EC11_PANEL, EC11_PANEL - 6.5               # EC11 datasheet: 11.7 x 12 body, 6.5 deep, M7 bushing 7, knurled shaft L
+    ec = U(box(-5.85, 5.85, -6, 6, bot, m), cyl(3.5, m, m + 7), cyl(3, m + 7, m + EC11_SHAFT_L),
+           cyl(5.5, m + 2, m + 4),                                                      # nut on the roof
+           box(-1, 1, 6, 6.7, m, m + 0.7), box(-1, 1, -6.7, -6, m, m + 0.7))            # locating tabs
+    for x, y in ((-5, -7.5), (0, -7.5), (5, -7.5), (-2.5, 7.0), (2.5, 7.0)):          # A C B / S1 S2, legs cut off
+        e = 5.9 if y > 0 else -5.9                                                     # lug from the body edge to the pin
+        U(ec, box(x - 0.45, x + 0.45, y - 0.15, y + 0.15, bot - 3.5, bot + 0.5),
+              box(x - 0.45, x + 0.45, min(e, y), max(e, y), bot, bot + 0.5))
+    out['REF_DRM_EC11'] = ec
     out['REF_DRM_Knob'] = make_knob()
     out['REF_DRM_LED'] = U(cyl(2.9, LED_Z, LED_Z + 1, PIPE), cyl(2.5, LED_Z + 1, LED_Z + 8.6, PIPE))
     out['REF_DRM_Rod'] = cyl(PIPE_D / 2, LED_Z + 8.8, dish_z(math.hypot(*PIPE)), PIPE)

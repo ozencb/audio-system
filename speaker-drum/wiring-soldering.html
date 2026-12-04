@@ -270,7 +270,7 @@ PT["SUM.R"] = { x: 470, y: 440, name: "end of ROUT wire" };
   txt(comp, "knob tower (centre)", { x: cx - 44, y: cy + 4, "text-anchor": "end", "font-size": 9, "font-weight": 600, fill: "var(--fg)" });
   [["A", -14], ["C", 0], ["B", 14]].forEach(([n, dx]) => pin("ENC." + n, cx + dx, cy + 44, n, `EC11 ${n}${n === "C" ? " (middle, common)" : ""}`, "below"));
   [["S1", -10], ["S2", 10]].forEach(([n, dx]) => pin("ENC." + n, cx + dx, cy - 44, n, `EC11 push switch ${n === "S1" ? "pin 1" : "pin 2"}`, "above"));
-  txt(comp, "wires out through the slot at the tower foot", { x: cx, y: cy + 88, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
+  txt(comp, "goes in from below; wires out the side slot", { x: cx, y: cy + 88, "text-anchor": "middle", "font-size": 8, fill: "var(--muted)" });
 }
 
 // LED behind the light pipe
@@ -318,7 +318,7 @@ const STEPS = {
   3: ["Step 3 · 5 V and ground", "Only after the buck reads 5.0 V. The buck's OUT− is the star ground: every 5 V-side ground comes back there or through the ESP32's GND pins."],
   4: ["Step 4 · DAC ↔ ESP32", "Wires onto the pin stubs, not into the holes. Keep the clock and I2S wires short and together, along the board's edge, away from the antenna end."],
   5: ["Step 5 · Audio to the amp and driver", "Twist LROUT, ROUT and AGND together to the amp. Solder the driver pair before the driver goes on the baffle; feed it up through the bay floor and tray, then hot-glue the bay-floor hole. Set the amp's gain pot to about ¾ before the first power-up."],
-  6: ["Step 6 · EC11 knob", "Solder all five wires before nutting the EC11 into the tower roof, then lead them out through the slot at the tower foot. 3-pin row: A, C (middle), B. 2-pin side: the push switch, no polarity. The ESP32's internal pull-ups are used: no resistors or caps needed."],
+  6: ["Step 6 · EC11 knob", "Cut off the encoder's two mounting legs. Solder all five wires first, then push the EC11 up into the tower from below the tray (before the tray goes on the bay): bushing through the roof, nut on top. Lead the wires out through the slot on the A/C/B side of the tower. 3-pin row: A, C (middle), B. 2-pin side: the push switch, no polarity. The ESP32's internal pull-ups are used: no resistors or caps needed."],
   7: ["Step 7 · Status LED", "Each resistor soldered straight onto its LED leg, heat-shrink over it, then the wire to the ESP32. Push the LED up through the tray floor until the flange stops, and lead the wires out through the column's side slot."],
 };
 const S = [];
