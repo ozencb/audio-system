@@ -1,0 +1,49 @@
+# AGENTS.md
+
+DIY multi-room audio: AirPlay → shairport-sync → snapserver → ESP32-S3 snapclient nodes. See [README.md](README.md) for the system overview.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `shared/firmware/` | ESP-IDF build on top of pinned upstream snapclient (`SNAPCLIENT_REF`) + `patches/` + own `components/` |
+| `shared/server/` | shairport-sync / snapserver / relay / log collector setup for Debian (systemd units, Python, shell) |
+| `shared/latency-tools/` | macOS Swift/Python scripts for lip-sync + latency measurement |
+| `speaker/`, `hs3-mixer/`, `speaker-drum/` | Hardware variants: README/BOM, wiring guides (`*.html`), CAD, `print/*.3mf` |
+| `index.html` | Landing page for wiring guides (GitHub Pages) |
+| `docs/superpowers/` | Design specs and implementation plans |
+
+## Firmware
+
+- Variants: `speaker`, `speaker-drum`, `hs3` — one `config/sdkconfig.<variant>` each, layered over `config/sdkconfig.common`.
+- Build: `shared/firmware/build.sh <variant>`; `flash [PORT]` over USB, `ota [HOST]` over WiFi. Needs ESP-IDF 5.5 (venv Python ≤ 3.12).
+- `snapclient/` and `build/` are generated (gitignored). Never edit `snapclient/` as the source of truth: change it via a new numbered patch in `patches/` (`git -C snapclient diff > ../patches/NNNN-name.patch`), and list it in the firmware README patch table.
+- Components split hardware glue (`<name>.c`) from pure logic (`*_logic.c`). Put testable logic in `*_logic.c` and add host tests.
+- Host tests (run after touching any component):
+  ```bash
+  for c in status_led motor_knob track_keys encoder_knob; do make -C shared/firmware/components/$c/test_host test; done
+  ```
+- Run `build.sh <variant>` for every affected variant before calling firmware work done. Don't flash/OTA real nodes unless asked.
+- Never commit `config/sdkconfig.wifi` (credentials).
+- New Kconfig options: default in component `Kconfig`, per-variant overrides in `config/sdkconfig.<variant>`.
+
+## CAD
+
+- All CAD lives in the single Fusion design **AudioSystem**. Never create new Fusion documents; add parts there and use `REF_*` bodies for bought parts.
+- Other sessions edit AudioSystem concurrently. Ask before deleting geometry you didn't create.
+- `speaker-drum/cad/build.py` regenerates `DRM_*` / `REF_DRM_*` features (run inside Fusion: exec file, then `main(parts)`); `check.py` is read-only interference/fit checks — run it after any drum geometry change.
+- Already-printed parts are frozen (e.g. speaker Body): adapt mating parts instead of changing them.
+- Export print files as `.3mf` into `<variant>/print/`. Units mm.
+
+## Server
+
+- Target: Debian 13 box/LXC. `setup.sh` installs, `verify.sh` must report all PASS.
+- Don't run commands against the live server or nodes (snapcast.local, OTA port 8032) unless asked.
+
+## Conventions
+
+- Work directly on `main`. Don't create branches or worktrees unless absolutely necessary.
+- Commits: conventional, scoped by area — `feat(firmware): …`, `fix(speaker-drum): …`.
+- Keep READMEs in sync when changing pins, components, patches, variants or BOM.
+- Wiring guides are standalone HTML; keep them self-contained (no build step).
+- License GPL-3.0 (snapclient-derived).
