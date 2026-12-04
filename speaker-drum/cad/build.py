@@ -9,35 +9,41 @@ import adsk.fusion
 AX, AY = 325.0, 65.0
 
 # shell
-SH_R, SH_T, SH_Z0, SH_TOP1 = 100.0, 2.5, 3.0, 187.0
-TUBE_TOP = 180.0                                    # drum tube / top plate joint
+SH_R, SH_T, SH_Z0 = 100.0, 2.5, 3.0
 TONGUE = (97.5, 98.5, 3.0)                          # tube tongue r0, r1, height; glued in the plate groove
 SEAM_CH = 1.0                                       # 45 deg chamfer on both sides of the joint -> V shadow line
 KEY_ANGLE, KEY_W = 90.0, 6.0                        # notch in the tongue / rib in the groove: top plate fits one way
-HOLE_D, HOLE_COLS, HOLE_Z0, HOLE_PITCH_Z, HOLE_ROWS = 2.05, 213, 9.0, 3.0, 56
+HOLE_D, HOLE_COLS, HOLE_Z0, HOLE_PITCH_Z, HOLE_ROWS = 2.05, 213, 9.0, 3.0, 57
 STRIPE_COLS = 3                                     # solid vertical stripes: hole columns left out at each GROOVES angle
 WIN_X, WIN_Z0, WIN_Z1 = 22.0, 9.0, 35.0          # back window (power panel)
 TAB_R0, TAB_W, TAB_Z0, TAB_Z1 = 91.5, 14.0, 7.0, 15.0
+TOP_SCREW_R, TOP_TAB_R0, TOP_PILOT = 93.5, 89.7, (2.5, 5.0)   # top plate: M3 self-tapping from below through a tube tab
 GROOVES = (30.0, 150.0, 270.0)                     # shell tab channels through the core
 GROOVE_R0, GROOVE_W = 90.5, 16.0
 # core
 CORE_R = 97.0
 PL_R, PL_Z0, PL_Z1 = 96.0, 3.0, 7.0
 CONE_R, CONE_TOP = 30.0, 28.0
-BAF_Z0, BAF_Z1 = 38.0, 44.0
-CH_RI, CH_Z1 = 94.0, 136.0
+DRV_DROP, CONE_GAP = 10.0, 3.5                      # driver front 10 below the baffle (measured), gap to the cone tip
+BAF_Z0 = CONE_TOP + CONE_GAP + DRV_DROP             # everything above is stacked on the baffle
+BAF_Z1 = BAF_Z0 + 6
+CH_RI, CH_Z1 = 94.0, BAF_Z0 + 98
 DRV_CUT_R, DRV_HOLE = 47.5, 35.0                   # REF_Driver_FSF041 / box drv_cut, drv_holesq / 2
-BAY_Z1, BAY_TOP = 140.0, 179.5
-TRAY_R, TRAY_Z0, TRAY_Z1 = 93.0, 143.0, 147.0
+BAY_Z1 = CH_Z1 + 4
+TRAY_R, TRAY_Z0, TRAY_Z1 = 93.0, BAY_Z1 + 3, BAY_Z1 + 7
+TUBE_TOP = CH_Z1 + 44                               # drum tube / top plate joint
+SH_TOP1 = TUBE_TOP + 7
+BAY_TOP = TUBE_TOP - 0.5
 CONDUIT = (0.0, 70.0)
 DRV_WIRE = (0.0, -60.0)
 STRUTS = (210.0, 330.0)
 STRUT_R = 86.0
-SPINE_SCREWS = ((-24.0, 72.0), (24.0, 72.0))
+SPINE_SCREWS = ((-29.0, 72.0), (29.0, 72.0))
 JOINT_R, JOINTS = 89.0, (45.0, 135.0, 225.0, 315.0)
 POSTS_POLAR = ((86.0, -60.0), (86.0, -120.0), (86.0, 100.0), (86.0, 20.0))
 TRAY_WIRE_HOLES = ((-6.0, 74.0), (0.0, -60.0))
-INS_M3, INS_M4, CLR_M3, CB_M3 = 4.0, 5.4, 3.4, 6.5
+INS_M3, INS_M4, CLR_M3, CB_M3 = 3.8, 5.2, 3.4, 6.5     # heat-set insert holes: tight, pick from the testfit ladders
+FOOT_D, FOOT_H = 16.0, 3.0                          # silicone bumper feet
 # controls
 # top plate: one piece, printed flat side down / dish up, glued onto the drum tube
 EDGE_CH = 2.5                                       # 45 deg chamfer on the outer top edge
@@ -45,14 +51,16 @@ DISH_R, DISH_DEPTH = 60.0, 5.0                      # concave centre dish radius
 INSERT_Z0 = TUBE_TOP                                # plate underside
 DISH_SPH_R = (DISH_R ** 2 + DISH_DEPTH ** 2) / (2 * DISH_DEPTH)
 DISH_FLOOR = SH_TOP1 - DISH_DEPTH
-EC11_PANEL = 170.5                                  # tower roof 170.5-172.5, bushing 172.5-179.5 (under the insert)
+EC11_PANEL = TUBE_TOP - 9.5                         # tower roof +0..+2, bushing +2..+9 (under the insert)
 LED_Z = EC11_PANEL - 7                              # LED flange bottom; rod sits on the LED dome
 PIPE = (33.8, -9.1)                                  # 35 from the axis at 345 deg (right of the knob)
+PIPE_D, PIPE_HOLE_D, LED_BODY_D = 3.0, 3.2, 5.2        # acrylic light pipe; 5 mm LED body bore (box speaker)
 KNOB_D, KNOB_H, KNOB_KNURL = 44.0, 13.0, 104        # user: wider + shorter (assumed until the real knob is chosen)
 KNOB_DIMPLE = (13.0, 6.0, 4.0, 300.0)               # centre radius, face radius, depth, angle
-JACK = (-9.0, 22.0)                                 # (x, z) on the back panel
-TOGGLE = (10.0, 22.0)
-PANEL_Y = 76.0                                      # panel wall 76-78, pocket outward from 78
+JACK = (-13.0, 22.0)                                # (x, z) on the back panel
+TOGGLE = (9.0, 22.0)                                # switch turned 90 deg (lever moves sideways): body clears the driver
+PANEL_Y = 75.0                                      # panel wall 75-77, pocket outward from 77; switch stick flush with the shell
+JACK_HOLE_D, TOGGLE_HOLE_D, TOGGLE_STICK = 12.0, 12.2, 15.0   # box speaker parts (rear panel / hanger holes)
 # box speaker -> tray mapping (box coords of the point that lands on the axis)
 BOX_CX, BOX_CY, BOX_PLATE_Z = 86.0, 59.0, 40.0
 
@@ -140,8 +148,8 @@ TRAY_M = ((-1, 0, 0, BOX_CX + AX), (0, 1, 0, AY - BOX_CY), (0, 0, -1, BOX_PLATE_
 DRV_M = ((1, 0, 0, AX - 100), (0, 0, -1, 122 + AY), (0, 1, 0, BAF_Z0 - 6.5 - 4.5))
 
 
-def box_copy(name, rows):
-    return xform(tb.copy(root.bRepBodies.itemByName(name)), rows)
+def box_copy(name, rows):  # SRC_* = frozen copies of speaker-doc bodies (hidden, base feature SRC_Box)
+    return xform(tb.copy(root.bRepBodies.itemByName('SRC_' + name)), rows)
 
 
 def groove_cut(z0, z1, r0=GROOVE_R0, w=GROOVE_W):
@@ -152,11 +160,11 @@ def groove_cut(z0, z1, r0=GROOVE_R0, w=GROOVE_W):
 def make_plinth():
     pl = cyl(PL_R, PL_Z0, PL_Z1)
     U(pl, tb.createCylinderOrCone(P(0, 0, PL_Z1), CONE_R / 10, P(0, 0, CONE_TOP), 0.05))
-    spine = I(box(-30, 30, 62, 100, PL_Z1, BAF_Z0), cyl(PL_R, PL_Z1 - 1, BAF_Z0 + 1))
+    spine = I(box(-34, 34, 62, 100, PL_Z1, BAF_Z0), cyl(PL_R, PL_Z1 - 1, BAF_Z0 + 1))
     S(spine, box(-21, 21, PANEL_Y + 2, 100, WIN_Z0, BAF_Z0 + 1))          # pocket, open to the baffle
-    S(spine, box(-17, 17, 62, PANEL_Y, PL_Z1, BAF_Z0 + 1))                # wire cavity, open to the conduit
-    S(spine, rod(5.5, (JACK[0], PANEL_Y - 1, JACK[1]), (JACK[0], PANEL_Y + 3, JACK[1])))
-    S(spine, rod(3.2, (TOGGLE[0], PANEL_Y - 1, TOGGLE[1]), (TOGGLE[0], PANEL_Y + 3, TOGGLE[1])))
+    S(spine, box(-24, 24, 62, PANEL_Y, PL_Z1, BAF_Z0 + 1))                # wire cavity (jack + switch), open to the conduit
+    S(spine, rod(JACK_HOLE_D / 2, (JACK[0], PANEL_Y - 1, JACK[1]), (JACK[0], PANEL_Y + 3, JACK[1])))
+    S(spine, rod(TOGGLE_HOLE_D / 2, (TOGGLE[0], PANEL_Y - 1, TOGGLE[1]), (TOGGLE[0], PANEL_Y + 3, TOGGLE[1])))
     U(pl, spine)
     for a in STRUTS:
         U(pl, cyl(7, PL_Z1, BAF_Z0, polar(STRUT_R, a)))
@@ -180,7 +188,7 @@ def make_chamber():
     for p in pl_screws:
         U(ch, cyl(5, BAF_Z1 - 1, BAF_Z1 + 6, p))
     for a in JOINTS:
-        U(ch, cyl(5, BAF_Z1 - 1, CH_Z1, polar(JOINT_R, a)))
+        U(ch, cyl(5.5, BAF_Z1 - 1, CH_Z1, polar(JOINT_R, a)))   # 5.5: overlaps the wall (5 was tangent -> non-manifold)
     U(ch, cyl(4.5, BAF_Z1 - 1, CH_Z1, CONDUIT), box(-1.5, 1.5, CONDUIT[1] + 4, CH_RI + 1, BAF_Z1 - 1, CH_Z1))
     S(ch, cyl(DRV_CUT_R, BAF_Z0 - 1, BAF_Z1 + 7))
     for sx in (-DRV_HOLE, DRV_HOLE):
@@ -215,7 +223,7 @@ def make_bay():
 
 
 def make_tray():
-    mp = tb.copy(root.bRepBodies.itemByName('MountPlate'))
+    mp = tb.copy(root.bRepBodies.itemByName('SRC_MountPlate'))
     S(mp, box_abs(86.4, 200, 122, 131, 0, 39.9))       # old power switch / jack hangers
     S(mp, box_abs(58, 82, 30, 61, 0, 39.9))            # DRV8833 mounts (removed part)
     xform(mp, TRAY_M)
@@ -230,13 +238,14 @@ def make_tray():
               box(-5, 5, -9, -6, TRAY_Z1, EC11_PANEL - 6),
               cyl(3.6, EC11_PANEL - 1, EC11_PANEL + 3))
     col = S(cyl(5, TRAY_Z1 - 0.5, INSERT_Z0 - 0.5, PIPE),
-            cyl(2.0, TRAY_Z1, LED_Z + 1, PIPE), cyl(3.05, LED_Z, INSERT_Z0, PIPE),
+            cyl(LED_BODY_D / 2, LED_Z, LED_Z + 8.6, PIPE), cyl(PIPE_HOLE_D / 2, LED_Z + 8, INSERT_Z0, PIPE),
             box(PIPE[0] - 2, PIPE[0] + 2, PIPE[1] - 6, PIPE[1], TRAY_Z1, LED_Z - 2))
     U(tray, tower, col)
+    S(tray, cyl(3.05, TRAY_Z0 - 1, LED_Z + 1, PIPE))      # LED goes in from below; flange stops at the body bore
     for x0, x1 in ((18.5, 25.7), (58.3, 65.5)):          # box strap screw posts: ESP32 is glued to the rails
-        S(tray, box(x0, x1, 2.5, 11.5, TRAY_Z1, 163))
+        S(tray, box(x0, x1, 2.5, 11.5, TRAY_Z1, TRAY_Z1 + 16))
     for x0, x1 in ((18.5, 33.5), (50.5, 65.5)):
-        S(tray, box(x0, x1, 2.5, 11.5, 159.5, 163))
+        S(tray, box(x0, x1, 2.5, 11.5, TRAY_Z1 + 12.5, TRAY_Z1 + 16))
     return {'DRM_Tray': tray}
 
 
@@ -287,6 +296,20 @@ def make_shell(cols=HOLE_COLS):
         S(tab, tb.createBox(ob))
         S(tab, cyl(INS_M3 / 2, TAB_Z0 - 1, TAB_Z0 + 7, polar(TAB_R0 + 3, g)))
         U(sh, tab)
+    for g in GROOVES:                                         # top tabs under the plate, 45 deg underside (prints upright)
+        z1 = TUBE_TOP - 0.3                                    # 0.3 gap: the plate seats on the tube rim, the screw clamps
+        z0 = z1 - 4
+        d = SH_R - SH_T - TOP_TAB_R0
+        tab = box(TOP_TAB_R0, SH_R - SH_T + 0.1, -TAB_W / 2, TAB_W / 2, z0 - d, z1, g)
+        c, s = math.cos(math.radians(g)), math.sin(math.radians(g))
+        u, z = TOP_TAB_R0 + d / 2 - 10 * k, z0 - d / 2 - 10 * k   # remove below the line from (TOP_TAB_R0, z0) down to the wall
+        ob = adsk.core.OrientedBoundingBox3D.create(
+            P(u * c, u * s, z), adsk.core.Vector3D.create(c * k, s * k, -k),
+            adsk.core.Vector3D.create(-s, c, 0), 40.0, 2.0 * TAB_W, 2.0)
+        S(tab, tb.createBox(ob))
+        p = polar(TOP_SCREW_R, g)
+        S(tab, cyl(CLR_M3 / 2, z0 - d - 1, z1 + 1, p), cyl(CB_M3 / 2, z0 - d - 1, z0, p))
+        U(sh, tab)
     return {'DRM_Shell': sh, 'DRM_Top': make_top()}
 
 
@@ -305,7 +328,9 @@ def make_top():
     S(top, S(ring(TONGUE[0] - 0.15, TONGUE[1] + 0.15, TUBE_TOP - 1, TUBE_TOP + TONGUE[2] + 0.3),
              box(TONGUE[0] - 1, TONGUE[1] + 1, -(KEY_W - 0.4) / 2, (KEY_W - 0.4) / 2, TUBE_TOP - 2, SH_TOP1, KEY_ANGLE)))
     S(top, tb.createSphere(P(0, 0, DISH_FLOOR + DISH_SPH_R), DISH_SPH_R / 10))
-    S(top, cyl(3.7, TUBE_TOP - 1, SH_TOP1 + 1), cyl(3.2, TUBE_TOP - 1, SH_TOP1 + 1, PIPE))
+    S(top, cyl(3.7, TUBE_TOP - 1, SH_TOP1 + 1), cyl(PIPE_HOLE_D / 2, TUBE_TOP - 1, SH_TOP1 + 1, PIPE))
+    for g in GROOVES:                                          # pilot holes, plate stays flat underneath
+        S(top, cyl(TOP_PILOT[0] / 2, TUBE_TOP - 1, TUBE_TOP + TOP_PILOT[1], polar(TOP_SCREW_R, g)))
     return top
 
 
@@ -326,7 +351,8 @@ def make_knob():  # bought aluminium knob, knurled side, finger dimple (size ass
 
 
 def make_ref():
-    out = {'REF_DRM_Driver': box_copy('REF_Driver_FSF041', DRV_M)}
+    out = {'REF_DRM_Driver': U(box_copy('REF_Driver_FSF041', DRV_M),           # + surround/cap to the measured 10
+                               cyl(53, BAF_Z0 - DRV_DROP, BAF_Z0 - 6.5))}
     for src, dst in (('REF_ESP32S3_DevKitC', 'ESP32'), ('REF_PCM5102A', 'DAC'),
                      ('REF_Amp_XH-M542', 'Amp'), ('REF_Buck_MP1584', 'Buck')):
         out['REF_DRM_' + dst] = box_copy(src, TRAY_M)
@@ -336,15 +362,15 @@ def make_ref():
     out['REF_DRM_EC11'] = S(ec, box(-0.5, 0.5, -4, 4, b + 17, b + 21))
     out['REF_DRM_Knob'] = make_knob()
     out['REF_DRM_LED'] = U(cyl(2.9, LED_Z, LED_Z + 1, PIPE), cyl(2.5, LED_Z + 1, LED_Z + 8.6, PIPE))
-    out['REF_DRM_Rod'] = cyl(3, LED_Z + 8.8, dish_z(math.hypot(*PIPE)), PIPE)
-    out['REF_DRM_DCjack'] = rod(5.5, (JACK[0], 64, JACK[1]), (JACK[0], PANEL_Y + 4, JACK[1]))
-    tg = U(box(TOGGLE[0] - 4, TOGGLE[0] + 4, 63, PANEL_Y, TOGGLE[1] - 5, TOGGLE[1] + 5),
-           rod(3, (TOGGLE[0], PANEL_Y, TOGGLE[1]), (TOGGLE[0], PANEL_Y + 7, TOGGLE[1])),
-           rod(4.5, (TOGGLE[0], PANEL_Y + 2, TOGGLE[1]), (TOGGLE[0], PANEL_Y + 4, TOGGLE[1])),
-           rod(1.5, (TOGGLE[0], PANEL_Y + 7, TOGGLE[1]), (TOGGLE[0], PANEL_Y + 17, TOGGLE[1])))
-    out['REF_DRM_Toggle'] = tg
+    out['REF_DRM_Rod'] = cyl(PIPE_D / 2, LED_Z + 8.8, dish_z(math.hypot(*PIPE)), PIPE)
+    # box speaker jack / switch: body face (box y 123.7) against the panel's inner face
+    out['REF_DRM_DCjack'] = box_copy('REF_DCjack', ((1, 0, 0, AX + JACK[0] - 160), (0, 1, 0, AY + PANEL_Y - 123.7),
+                                                    (0, 0, 1, JACK[1] - 24)))
+    tg = box_copy('REF_PowerSwitch', ((0, 0, 1, AX + TOGGLE[0] - 22), (0, 1, 0, AY + PANEL_Y - 123.7),   # turned 90 deg
+                                      (-1, 0, 0, TOGGLE[1] + 98)))
+    out['REF_DRM_Toggle'] = S(tg, box(-50, 50, PANEL_Y + 9.5 + TOGGLE_STICK, 120, 0, 60))   # bushing 9.5, stick
     for i, g in enumerate(GROOVES):
-        out['REF_DRM_Foot%d' % (i + 1)] = cyl(6, 0, PL_Z0, polar(75, g))
+        out['REF_DRM_Foot%d' % (i + 1)] = cyl(FOOT_D / 2, PL_Z0 - FOOT_H, PL_Z0, polar(75, g))
     return out
 
 

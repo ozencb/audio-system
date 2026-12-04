@@ -1,10 +1,12 @@
 # Read-only checks for the drum speaker (Fusion design "speaker-drum"). Run via Fusion: exec this file, then main().
+import math
 import adsk.core
 import adsk.fusion
 
 AX, AY = 325.0, 65.0
 PRINTED = ('DRM_Plinth', 'DRM_Chamber', 'DRM_Bay', 'DRM_Tray', 'DRM_Shell', 'DRM_Top')
-DISH_FLOOR = 182.0
+BAF_Z1, TUBE_TOP = 47.5, 183.5                     # keep in sync with build.py
+DISH_FLOOR = TUBE_TOP + 2.0
 # overlaps that are intended (tool, tool) -> reason
 EXPECTED = {frozenset(('DRM_Tray', 'REF_DRM_EC11')): 'nut seat on tower roof',
             frozenset(('REF_DRM_EC11', 'REF_DRM_Knob')): 'knob on the shaft'}
@@ -45,13 +47,13 @@ def main():
     sh = body('DRM_Shell').boundingBox
     check('shell OD', '%.1f' % ((sh.maxPoint.x - sh.minPoint.x) * 10), abs((sh.maxPoint.x - sh.minPoint.x) * 10 - 200) < 0.2, '200')
     top_z = body('DRM_Top').boundingBox.maxPoint.z * 10
-    check('overall height (top face)', '%.1f' % top_z, 175 <= top_z <= 190, '175-190')
+    check('overall height (top face)', '%.1f' % top_z, 175 <= top_z <= 195, '175-195')   # 190.5 since the 10 mm driver drop
 
     top = body('DRM_Chamber').boundingBox.maxPoint.z * 10
-    void = cyl(94, 44, top)
+    void = cyl(94, BAF_Z1, top)
     for n in ('DRM_Chamber', 'REF_DRM_Driver'):
         tb.booleanOperation(void, tb.copy(body(n)), adsk.fusion.BooleanTypes.DifferenceBooleanType)
-    gross = cyl(94, 44, top)
+    gross = cyl(94, BAF_Z1, top)
     tb.booleanOperation(gross, tb.copy(body('DRM_Chamber')), adsk.fusion.BooleanTypes.DifferenceBooleanType)
     check('chamber gross L', '%.2f' % (gross.volume / 1000), 2.45 <= gross.volume / 1000 <= 2.60, '2.45-2.60')
     # REF driver is a solid cylinder (real basket is open, ~0.1 L less), so this net is pessimistic
@@ -79,14 +81,27 @@ def main():
     ec = body('REF_DRM_EC11').boundingBox
     above = ec.maxPoint.z * 10 - DISH_FLOOR
     check('EC11 shaft above dish floor', '%.1f' % above, 9 <= above <= 16, '9-16')
-    tp = body('DRM_Top').boundingBox
-    check('top plate seated on tube', '%.1f/%.1f' % (tp.minPoint.z * 10, 180.0), abs(tp.minPoint.z * 10 - 180.0) < 0.01, '180')
+    seat = tb.copy(body('DRM_Top'))                    # plate underside away from the screw bosses
+    tb.booleanOperation(seat, cyl(80, TUBE_TOP - 20, TUBE_TOP + 20), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+    tp = seat.boundingBox
+    check('top plate seated on tube', '%.1f/%.1f' % (tp.minPoint.z * 10, TUBE_TOP), abs(tp.minPoint.z * 10 - TUBE_TOP) < 0.01, '%.1f' % TUBE_TOP)
+    for g in (30.0, 150.0, 270.0):                     # top screws: plate underside 0.3 above the tube tab
+        pr = tb.createCylinderOrCone(adsk.core.Point3D.create((AX + 93.5 * math.cos(math.radians(g)) + 2.5 * math.cos(math.radians(g + 90))) / 10,
+                                                              (AY + 93.5 * math.sin(math.radians(g)) + 2.5 * math.sin(math.radians(g + 90))) / 10, (TUBE_TOP - 12) / 10), 0.05,
+                                     adsk.core.Point3D.create((AX + 93.5 * math.cos(math.radians(g)) + 2.5 * math.cos(math.radians(g + 90))) / 10,
+                                                              (AY + 93.5 * math.sin(math.radians(g)) + 2.5 * math.sin(math.radians(g + 90))) / 10, (TUBE_TOP + 3) / 10), 0.05)
+        t = tb.copy(pr)
+        tb.booleanOperation(t, tb.copy(body('DRM_Shell')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+        b = tb.copy(pr)
+        tb.booleanOperation(b, tb.copy(body('DRM_Top')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+        gap = (b.boundingBox.minPoint.z - t.boundingBox.maxPoint.z) * 10 if t.volume > 0 and b.volume > 0 else -1
+        check('top screw %d plate/tab gap' % g, '%.2f' % gap, 0.2 <= gap <= 0.4, '0.3')
     for n in ('DRM_Bay', 'DRM_Tray', 'REF_DRM_EC11', 'REF_DRM_Knob'):
         d = mm.measureMinimumDistance(body('DRM_Top'), body(n)).value * 10
         check('top plate gap to ' + n, '%.2f' % d, d >= 0.45, '>= 0.45')
     for name, ang, want in (('key rib in plate groove', 90.0, True), ('no rib elsewhere', 270.0, False)):
-        probe = tb.createCylinderOrCone(adsk.core.Point3D.create(AX / 10, (AY + 98.0) / 10 if ang == 90 else (AY - 98.0) / 10, 180.5 / 10), 0.04,
-                                        adsk.core.Point3D.create(AX / 10, (AY + 98.0) / 10 if ang == 90 else (AY - 98.0) / 10, 182.5 / 10), 0.04)
+        probe = tb.createCylinderOrCone(adsk.core.Point3D.create(AX / 10, (AY + 98.0) / 10 if ang == 90 else (AY - 98.0) / 10, (TUBE_TOP + 0.5) / 10), 0.04,
+                                        adsk.core.Point3D.create(AX / 10, (AY + 98.0) / 10 if ang == 90 else (AY - 98.0) / 10, (TUBE_TOP + 2.5) / 10), 0.04)
         tb.booleanOperation(probe, tb.copy(body('DRM_Top')), adsk.fusion.BooleanTypes.IntersectionBooleanType)
         hit = probe.volume > 0
         check(name, hit, hit == want, str(want))
