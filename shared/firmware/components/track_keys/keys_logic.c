@@ -45,6 +45,38 @@ key_action_t keys_update(keys_state_t *s, const bool pressed[KEY_COUNT], uint32_
   return act;
 }
 
+void keys_single_init(keys_single_t *s, uint32_t hold_ms) {
+  memset(s, 0, sizeof *s);
+  s->hold_ms = hold_ms;
+}
+
+key_action_t keys_single_update(keys_single_t *s, bool pressed, uint32_t now_ms) {
+  if (pressed != s->raw) {
+    s->raw = pressed;
+    s->raw_since = now_ms;
+  } else if (s->stable != s->raw && now_ms - s->raw_since >= KEYS_DEBOUNCE_MS) {
+    s->stable = s->raw;
+    if (s->stable) {
+      s->down_since = now_ms;
+      s->hold_fired = false;
+    } else if (!s->hold_fired) {
+      s->taps++;
+      s->up_since = now_ms;
+    }
+  }
+  if (s->stable && !s->hold_fired && now_ms - s->down_since >= s->hold_ms) {
+    s->hold_fired = true;
+    s->taps = 0;
+    return ACT_MUTE;
+  }
+  if (!s->stable && s->taps && now_ms - s->up_since >= KEYS_TAP_GAP_MS) {
+    int n = s->taps;
+    s->taps = 0;
+    return n == 1 ? ACT_PLAYPAUSE : n == 2 ? ACT_NEXT : n == 3 ? ACT_PREV : ACT_NONE;
+  }
+  return ACT_NONE;
+}
+
 static int fit(int n, size_t len) { return (n < 0 || (size_t)n >= len) ? -1 : n; }
 
 int keys_build_stream_control(char *buf, size_t len, int id, const char *stream, const char *command) {

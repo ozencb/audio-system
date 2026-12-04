@@ -26,6 +26,21 @@ void keys_init(keys_state_t *s, uint32_t hold_ms);
 // Prev + Next both held >= KEYS_RECAL_MS = ACT_RECAL (once per hold).
 key_action_t keys_update(keys_state_t *s, const bool pressed[KEY_COUNT], uint32_t now_ms);
 
+#define KEYS_TAP_GAP_MS 350  // a release followed by this much quiet ends the press count
+
+typedef struct {
+  bool raw, stable;
+  uint32_t raw_since, down_since, up_since;
+  int taps;
+  bool hold_fired;
+  uint32_t hold_ms;
+} keys_single_t;
+
+void keys_single_init(keys_single_t *s, uint32_t hold_ms);
+// One key (light pipe). 1 tap = ACT_PLAYPAUSE, 2 = ACT_NEXT, 3 = ACT_PREV, 4+ = ACT_NONE, emitted
+// KEYS_TAP_GAP_MS after the last release. Held >= hold_ms = ACT_MUTE once; that press is not a tap.
+key_action_t keys_single_update(keys_single_t *s, bool pressed, uint32_t now_ms);
+
 // Return the request length, or -1 if it does not fit.
 int keys_build_stream_control(char *buf, size_t len, int id, const char *stream, const char *command);
 int keys_build_set_volume(char *buf, size_t len, int id, const char *client, int percent, bool muted);

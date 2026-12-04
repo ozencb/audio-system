@@ -106,6 +106,98 @@ static void test_prev_next_hold_recalibrates(void) {
   assert(run(&t, 100) == ACT_NONE);
 }
 
+static keys_single_t ss;
+static bool sp;
+
+// feed `sp` every 10 ms for `ms`; count actions into acts[], return the first one
+static int acts[ACT_VOLUME + 1];
+static key_action_t srun(uint32_t *t, uint32_t ms) {
+  key_action_t first = ACT_NONE;
+  for (uint32_t i = 0; i < ms; i += 10, *t += 10) {
+    key_action_t a = keys_single_update(&ss, sp, *t);
+    if (a != ACT_NONE) {
+      acts[a]++;
+      if (first == ACT_NONE) first = a;
+    }
+  }
+  return first;
+}
+
+static void taps(uint32_t *t, int n) {
+  for (int i = 0; i < n; i++) {
+    sp = true;
+    srun(t, 80);
+    sp = false;
+    if (i < n - 1) srun(t, 150);
+  }
+}
+
+static void sreset(uint32_t *t) {
+  *t = 1000;
+  keys_single_init(&ss, 3000);
+  sp = false;
+  memset(acts, 0, sizeof acts);
+  srun(t, 100);
+}
+
+static void test_single_one_tap(void) {
+  uint32_t t;
+  sreset(&t);
+  taps(&t, 1);
+  assert(srun(&t, 300) == ACT_NONE);
+  assert(srun(&t, 100) == ACT_PLAYPAUSE);
+  srun(&t, 500);
+  assert(acts[ACT_PLAYPAUSE] == 1);
+}
+
+static void test_single_two_taps(void) {
+  uint32_t t;
+  sreset(&t);
+  taps(&t, 2);
+  srun(&t, 1000);
+  assert(acts[ACT_NEXT] == 1 && acts[ACT_PLAYPAUSE] == 0 && acts[ACT_PREV] == 0);
+}
+
+static void test_single_three_taps(void) {
+  uint32_t t;
+  sreset(&t);
+  taps(&t, 3);
+  srun(&t, 1000);
+  assert(acts[ACT_PREV] == 1 && acts[ACT_NEXT] == 0 && acts[ACT_PLAYPAUSE] == 0);
+}
+
+static void test_single_four_taps(void) {
+  uint32_t t;
+  sreset(&t);
+  taps(&t, 4);
+  srun(&t, 1000);
+  for (int a = 0; a <= ACT_VOLUME; a++) assert(acts[a] == 0);
+}
+
+static void test_single_hold_mute(void) {
+  uint32_t t;
+  sreset(&t);
+  sp = true;
+  srun(&t, 3100);
+  assert(acts[ACT_MUTE] == 1);
+  sp = false;
+  srun(&t, 500);
+  assert(acts[ACT_MUTE] == 1 && acts[ACT_PLAYPAUSE] == 0);
+}
+
+static void test_single_bounce(void) {
+  uint32_t t;
+  sreset(&t);
+  for (int i = 0; i < 5; i++) {
+    sp = true;
+    srun(&t, 10);
+    sp = false;
+    srun(&t, 40);
+  }
+  srun(&t, 1000);
+  for (int a = 0; a <= ACT_VOLUME; a++) assert(acts[a] == 0);
+}
+
 int main(void) {
   test_prev_next_on_press();
   test_bounce_ignored();
@@ -114,6 +206,12 @@ int main(void) {
   test_wraparound();
   test_builders();
   test_prev_next_hold_recalibrates();
+  test_single_one_tap();
+  test_single_two_taps();
+  test_single_three_taps();
+  test_single_four_taps();
+  test_single_hold_mute();
+  test_single_bounce();
   puts("keys_logic: all tests passed");
   return 0;
 }

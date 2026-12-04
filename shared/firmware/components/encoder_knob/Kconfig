@@ -1,0 +1,22 @@
+menu "Volume encoder"
+    config ENCODER_KNOB_ENABLE
+        bool "EC11 volume encoder (A/B to GND, internal pull-ups)"
+        default n
+    config ENCODER_KNOB_GPIO_A
+        int "Encoder A GPIO"
+        default 38
+        depends on ENCODER_KNOB_ENABLE
+    config ENCODER_KNOB_GPIO_B
+        int "Encoder B GPIO"
+        default 39
+        depends on ENCODER_KNOB_ENABLE
+    config ENCODER_KNOB_COUNTS_PER_PCT
+        int "Quadrature counts per 1 % volume (EC11 knob: 4 counts per detent)"
+        range 1 100
+        default 10
+        depends on ENCODER_KNOB_ENABLE
+    config ENCODER_KNOB_INVERT
+        bool "Invert direction"
+        default n
+        depends on ENCODER_KNOB_ENABLE
+endmenu

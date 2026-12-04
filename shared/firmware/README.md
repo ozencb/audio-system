@@ -6,6 +6,7 @@ One ESP-IDF build for both node types, on top of
 | Variant | Hostname / Snapcast name | Extras |
 |---|---|---|
 | `speaker` | `snap-speaker` | motorized knob, track keys |
+| `speaker-drum` | `snap-speaker` | drum case: EC11 knob = volume + the only key |
 | `hs3` | `snap-hs3` | — |
 
 ## Build
@@ -13,7 +14,7 @@ One ESP-IDF build for both node types, on top of
 Requirements: ESP-IDF v5.5.x (`~/esp/esp-idf` or `$IDF_PATH`; its venv needs Python ≤ 3.12), git, curl.
 
 ```bash
-./build.sh speaker              # build only
+./build.sh speaker              # build only (also speaker-drum, hs3)
 ./build.sh speaker flash [PORT] # flash over USB + serial monitor
 ./build.sh speaker ota [HOST]   # flash over WiFi (HOST defaults to the IP snapserver reports for snap-speaker)
 ```
@@ -38,7 +39,8 @@ The node finds snapserver via mDNS.
 |---|---|
 | `status_led` | RGB status LED (LEDC PWM, active-low), audio-level + WiFi health log, resync-storm recovery |
 | `motor_knob` | Motorized pot as bidirectional volume: turning it sets the client volume over JSON-RPC; app changes drive the motor. Self-calibrates the log-taper curve at first boot. Works as a plain pot with `CONFIG_MOTOR_KNOB_HAS_MOTOR=n` |
-| `track_keys` | Debounced Prev / Play-Pause / Next → JSON-RPC `Stream.Control` on the client's stream (hold to repeat) |
+| `track_keys` | Debounced Prev / Play-Pause / Next → JSON-RPC `Stream.Control` on the client's stream (hold to repeat). `CONFIG_TRACK_KEYS_SINGLE`: one key, 1 / 2 / 3 presses = play-pause / next / previous |
+| `encoder_knob` | EC11 volume encoder (PCNT, A/B on GPIO 38/39): turning sets the client volume over JSON-RPC; app changes become the base for the next turn. counts per 1 % = `CONFIG_ENCODER_KNOB_COUNTS_PER_PCT` (drum knob: 2 → 1 detent = 2 %) |
 
 Pure logic (`*_logic.c`) is host-tested:
 
@@ -46,6 +48,7 @@ Pure logic (`*_logic.c`) is host-tested:
 make -C components/status_led/test_host test
 make -C components/motor_knob/test_host test
 make -C components/track_keys/test_host test
+make -C components/encoder_knob/test_host test
 ```
 
 ### Status LED
@@ -76,7 +79,7 @@ The white tint differs per LED: balance it by eye with `LED_WHITE_R/G/B` in `com
 | `0005-i2s-output-level` | Log the level written to I2S, to tell DAC faults from player faults |
 | `0007-ota-recv-timeout` | 15 s receive timeout so a stalled connection can't hang the OTA server |
 | `0008-prime-i2s-every-start` | Prime the I2S DMA with silence on every player start (no static burst) |
-| `0009-track-keys-knob-hooks` | Start `motor_knob` / `track_keys` |
+| `0009-track-keys-knob-hooks` | Start `motor_knob` / `encoder_knob` / `track_keys` |
 | `0010-resync-storm-recovery` | Sustained resync storm → reconnect WiFi, then reboot if it repeats |
 | `0011-mute-until-initial-sync` | Keep the DAC muted (XSMT) until initial sync, then `CONFIG_SNAPCLIENT_UNMUTE_DELAY_MS` longer (non-blocking timer; default 2 ms, hs3 1000 ms): hs3's DAC played a loud static burst when unmuted right after the I2S clocks restart (first sound after boot or idle) |
 

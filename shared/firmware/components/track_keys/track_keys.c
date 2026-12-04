@@ -23,8 +23,13 @@
 #define RESP_MAX (32 * 1024)  // Server.GetStatus lists every client the server has ever seen
 
 static const char *TAG = "track_keys";
+#if CONFIG_TRACK_KEYS_SINGLE
+static const int GPIO[] = {CONFIG_TRACK_KEYS_GPIO_PLAY};
+#else
 static const int GPIO[KEY_COUNT] = {CONFIG_TRACK_KEYS_GPIO_PREV, CONFIG_TRACK_KEYS_GPIO_PLAY,
                                     CONFIG_TRACK_KEYS_GPIO_NEXT};
+#endif
+#define GPIO_N (sizeof GPIO / sizeof GPIO[0])
 static QueueHandle_t s_queue;
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 static char s_server[48], s_client[24];
@@ -160,12 +165,22 @@ static void worker_task(void *arg) {
 }
 
 static void poll_task(void *arg) {
+#if CONFIG_TRACK_KEYS_SINGLE
+  keys_single_t st;
+  keys_single_init(&st, CONFIG_TRACK_KEYS_MUTE_HOLD_MS);
+#else
   keys_state_t st;
   keys_init(&st, CONFIG_TRACK_KEYS_MUTE_HOLD_MS);
   bool pressed[KEY_COUNT];
+#endif
   for (;;) {
+    uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
+#if CONFIG_TRACK_KEYS_SINGLE
+    key_action_t act = keys_single_update(&st, gpio_get_level(GPIO[0]) == 0, now);
+#else
     for (int k = 0; k < KEY_COUNT; k++) pressed[k] = gpio_get_level(GPIO[k]) == 0;
-    key_action_t act = keys_update(&st, pressed, (uint32_t)(esp_timer_get_time() / 1000));
+    key_action_t act = keys_update(&st, pressed, now);
+#endif
     if (act == ACT_RECAL) {
       if (s_recal_cb) s_recal_cb();
     } else if (act != ACT_NONE) {
@@ -178,12 +193,16 @@ static void poll_task(void *arg) {
 
 void track_keys_init(void) {
   gpio_config_t io = {.mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
-  for (int k = 0; k < KEY_COUNT; k++) io.pin_bit_mask |= 1ULL << GPIO[k];
+  for (size_t k = 0; k < GPIO_N; k++) io.pin_bit_mask |= 1ULL << GPIO[k];
   gpio_config(&io);
   s_queue = xQueueCreate(2, sizeof(key_action_t));
   xTaskCreate(poll_task, "keys_poll", 2048, NULL, 5, NULL);
   xTaskCreate(worker_task, "keys_rpc", 6144, NULL, 4, NULL);
+#if CONFIG_TRACK_KEYS_SINGLE
+  ESP_LOGI(TAG, "single key on GPIO %d (1 tap play/pause, 2 next, 3 previous)", GPIO[0]);
+#else
   ESP_LOGI(TAG, "on GPIO prev %d play %d next %d", GPIO[KEY_PREV], GPIO[KEY_PLAY], GPIO[KEY_NEXT]);
+#endif
 }
 
 #else

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Usage: ./build.sh speaker|hs3 [flash [PORT] | ota [HOST]]
+# Usage: ./build.sh speaker|speaker-drum|hs3 [flash [PORT] | ota [HOST]]
 #   flash: over USB (+ serial monitor); ota: over WiFi to the node's update server (port 8032),
 #   HOST defaults to the IP snapserver (snapcast.local) reports for client snap-<variant>
 set -euo pipefail
 cd "$(dirname "$0")"
-variant=${1:?usage: build.sh speaker|hs3 [flash [PORT] | ota [HOST]]}
+variant=${1:?usage: build.sh speaker|speaker-drum|hs3 [flash [PORT] | ota [HOST]]}
 [[ -f config/sdkconfig.$variant ]] || { echo "unknown variant: $variant" >&2; exit 1; }
 
 ref=$(cat SNAPCLIENT_REF)

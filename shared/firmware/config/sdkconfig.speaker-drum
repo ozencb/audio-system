@@ -1,0 +1,6 @@
+# Drum case (speaker-drum/): EC11 knob on top = volume + the only key (1/2/3 presses, hold = mute)
+CONFIG_SNAPCLIENT_NAME="snap-speaker"
+CONFIG_TRACK_KEYS_ENABLE=y
+CONFIG_TRACK_KEYS_SINGLE=y
+CONFIG_ENCODER_KNOB_ENABLE=y
+CONFIG_ENCODER_KNOB_COUNTS_PER_PCT=2
