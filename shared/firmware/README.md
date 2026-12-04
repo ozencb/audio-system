@@ -78,7 +78,7 @@ The white tint differs per LED: balance it by eye with `LED_WHITE_R/G/B` in `com
 | `0008-prime-i2s-every-start` | Prime the I2S DMA with silence on every player start (no static burst) |
 | `0009-track-keys-knob-hooks` | Start `motor_knob` / `track_keys` |
 | `0010-resync-storm-recovery` | Sustained resync storm → reconnect WiFi, then reboot if it repeats |
-| `0011-mute-until-initial-sync` | Keep the DAC muted (XSMT) until 1 s after initial sync (non-blocking timer): unmuting before or right after the I2S clocks restart gave a loud static burst on the first sound after boot or idle |
+| `0011-mute-until-initial-sync` | Keep the DAC muted (XSMT) until initial sync, then `CONFIG_SNAPCLIENT_UNMUTE_DELAY_MS` longer (non-blocking timer; default 2 ms, hs3 1000 ms): hs3's DAC played a loud static burst when unmuted right after the I2S clocks restart (first sound after boot or idle) |
 
 ## Debugging
 

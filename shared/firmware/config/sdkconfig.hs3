@@ -1,1 +1,3 @@
 CONFIG_SNAPCLIENT_NAME="snap-hs3"
+# this PCM5102A plays ~0.5 s of loud static if unmuted right after the I2S clocks restart (2026-12-04; 1 s verified)
+CONFIG_SNAPCLIENT_UNMUTE_DELAY_MS=1000

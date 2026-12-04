@@ -1,19 +1,14 @@
 --- a/components/lightsnapcast/player.c
 +++ b/components/lightsnapcast/player.c
-@@ -137,7 +137,12 @@
+@@ -137,6 +137,7 @@
  bool playerstarted = false;
  
  extern void audio_set_mute(bool mute);
 +extern void audio_unmute_after(uint32_t delay_ms);
  extern void audio_dac_enable(bool enabled);
-+
-+// Hold XSMT low this long after the I2S clocks (re)start: the PCM5102A on snap-hs3 played loud static for ~0.5 s
-+// when unmuted 2 ms after them (2026-12-04; 1 s verified silent). Applies to every initial sync, incl. resyncs.
-+#define UNMUTE_DELAY_MS 1000
  
  static i2s_chan_handle_t tx_chan = NULL;  // I2S tx channel handler
- static bool i2sEnabled = false;
-@@ -1497,7 +1502,9 @@
+@@ -1497,7 +1498,9 @@
  //
  //    ESP_LOGI(TAG, "created new queue with %d", entries);
  //  }
@@ -24,7 +19,7 @@
  
    // wait for early time syncs to be ready
    xSemaphoreTake(latencyBufFullSemaphoreHandle, portMAX_DELAY);
-@@ -1584,7 +1591,9 @@
+@@ -1584,7 +1587,9 @@
                     __scSet.buf_ms, __scSet.chkInFrames, __scSet.sr, __scSet.ch,
                     __scSet.bits, __scSet.muted, __scSet.cDacLat_ms);
          } else {
@@ -35,7 +30,7 @@
            ESP_LOGI(TAG, "snapserver config changed, mute: %d", __scSet.muted);
          }
  
-@@ -1733,9 +1742,11 @@
+@@ -1733,9 +1738,11 @@
  
            initialSync = 1;
  
@@ -45,11 +40,26 @@
 +          if (scSet.muted) {
 +            audio_set_mute(true);
 +          } else {
-+            audio_unmute_after(UNMUTE_DELAY_MS);
++            audio_unmute_after(CONFIG_SNAPCLIENT_UNMUTE_DELAY_MS);
 +          }
  
            ESP_LOGI(TAG, "initial sync age: %lldus, chunk duration: %lldus", age,
                     chunkDuration_us);
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -56,4 +56,12 @@
+ 
+             Both approaches have similar performance keeping clients in sync <= 500µs
+ 
++    config SNAPCLIENT_UNMUTE_DELAY_MS
++        int "DAC unmute delay after I2S start (ms)"
++        default 2
++        range 2 5000
++        help
++            Keep the DAC muted this long after the I2S clocks (re)start at initial sync / resync.
++            Some PCM5102A boards play loud static while they lock onto restarted clocks.
++
+ endmenu
 --- a/main/main.c
 +++ b/main/main.c
 @@ -537,9 +537,40 @@
