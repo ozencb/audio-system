@@ -60,7 +60,8 @@ stack (the core) that slides out of the shell from below.
 | Top plate | 183.5–190.5 | Dish with a Ø45 well for the knob, screwed to the shell from below |
 | Knob set | 174–186 | Knob (cap + 608 seat + gear), hub (does not turn: LED + MX arm), EC11 gear |
 
-- **Driver:** mounted **from below** (the Ø95 baffle hole is smaller than the frame), M4 into heat-set inserts.
+- **Driver:** mounted **from below** (the Ø95 baffle hole is smaller than the frame), M4 into heat-set inserts on a
+  73.8 mm square, centre to centre (104.4 diagonal), the same as the box speaker's Body.
   Its front sticks 10 mm below the baffle; the cone tip in the plinth clears it by 3.5 mm.
 - **Sealing:** the chamber is airtight only if the driver frame and the chamber rim (under the bay floor) are
   gasketed, and the conduit and driver-wire holes are sealed with hot glue. Gasket thickness lowers the driver:

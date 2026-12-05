@@ -11,7 +11,7 @@ BAF_Z1, TUBE_TOP = 47.5, 183.5                     # keep in sync with build.py
 DISH_FLOOR = TUBE_TOP + 2.0
 DISH_SPH_R = (60.0 ** 2 + 5.0 ** 2) / (2 * 5.0)
 KNOB_TOP = DISH_FLOOR + DISH_SPH_R - math.sqrt(DISH_SPH_R ** 2 - 22.0 ** 2)   # flush with the dish at r 22
-CHAMBER_CM3 = 346.0000                              # DRM_Chamber as printed 2026-12-05: must not change
+CHAMBER_CM3 = 346.5669                              # DRM_Chamber with the 73.8 driver holes (2026-12-05): change only on purpose
 # overlaps that are intended (tool, tool) -> reason
 EXPECTED = {frozenset(('DRM_Tray', 'REF_DRM_EC11')): 'nut seat on tower roof',
             frozenset(('DRM_Knob', 'REF_DRM_Bearing')): 'bearing pressed into the knob',
@@ -87,6 +87,11 @@ def main():
     ec = body('REF_DRM_EC11').boundingBox
     below = TUBE_TOP - ec.maxPoint.z * 10
     check('EC11 shaft under the top plate', '%.1f' % below, below >= 0.5, '>= 0.5')
+    holes = sorted({(round((f.geometry.origin.x * 10 - AX), 2), round((f.geometry.origin.y * 10 - AY), 2))
+                    for f in body('DRM_Chamber').faces if f.geometry.surfaceType == adsk.core.SurfaceTypes.CylinderSurfaceType
+                    and abs(f.geometry.radius * 20 - 5.2) < 0.01})   # M4 insert holes
+    side = max(x for x, y in holes) - min(x for x, y in holes) if len(holes) == 4 else 0
+    check('driver holes 73.8 square (c-c)', '%d holes %.2f' % (len(holes), side), len(holes) == 4 and abs(side - 73.8) < 0.05, '4 x 73.8')
     vol = body('DRM_Chamber').volume
     check('chamber unchanged since print', '%.4f' % vol, abs(vol - CHAMBER_CM3) < 0.001, '%.4f' % CHAMBER_CM3)
     seat = tb.copy(body('DRM_Top'))                    # plate underside away from the screw bosses
