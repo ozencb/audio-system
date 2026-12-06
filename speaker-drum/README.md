@@ -36,7 +36,7 @@ Star ground at the buck output.
 | I2S MCLK → PCM5102A SCK | 17 |
 | PCM5102A XSMT (soft mute, firmware-driven) | 13 |
 | EC11 A / B (C to GND, internal pull-ups) | 38 / 39 |
-| MX switch under the knob (to GND, internal pull-up; EC11 push switch unused) | 41 |
+| 2 MX switches under the knob, in parallel (to GND, internal pull-up; EC11 push switch unused) | 41 |
 | RGB LED cathodes R / G / B (common anode → 3.3 V, via 330 / 100 / 100 Ω) | 7 / 10 / 11 |
 
 **Knob:** turn = volume (1 detent = 2 %, follows app changes). Press 1× / 2× / 3× = play-pause / next / previous,
@@ -55,10 +55,10 @@ stack (the core) that slides out of the shell from below.
 | Plinth | 3–41.5 | Dispersion cone (Ø60), back panel with DC jack + power switch, 2 struts, wire spine |
 | Chamber | 41.5–139.5 | Sealed acoustic chamber, ≈ 2.2–2.3 L net (box speaker: 2.77 L, so a little less bass). Driver hangs under the baffle |
 | Bay | 139.5–183 | Closes the chamber; ventilated ring around the electronics |
-| Tray | 146.5–171 | All boards (same layout as the box speaker's mount plate), knob-hub sleeve, MX switch shelf, EC11 tower |
+| Tray | 146.5–171 | All boards (same layout as the box speaker's mount plate), knob-hub sleeve with stop-rod holes, 2 MX switch shelves, EC11 tower |
 | Shell | 3–183.5 | 2.5 mm tube, Ø2.05 holes (≈ 35 % open where the sound exits), keyed tongue on top |
 | Top plate | 183.5–190.5 | Dish with a Ø45 well for the knob, screwed to the shell from below |
-| Knob set | 174–186 | Knob (cap + 608 seat + gear), hub (does not turn: LED + MX arm), EC11 gear |
+| Knob set | 174–186 | Knob (cap + 608 seat + gear), hub (does not turn: LED + 2 MX arms), EC11 gear |
 
 - **Driver:** mounted **from below** (the Ø95 baffle hole is smaller than the frame), M4 into heat-set inserts on a
   73.8 mm square, centre to centre (104.4 diagonal), the same as the box speaker's Body.
@@ -71,8 +71,10 @@ stack (the core) that slides out of the shell from below.
 - **Power switch:** mounted sideways so its body clears the driver: the lever moves left / right.
 - **Knob:** Ø44 cap, top flush with the dish at its rim, finger dimple. A 608ZZ is pressed into it from below.
   A non-rotating **hub** holds the bearing's inner race on its post and slides in a sleeve on the tray: pressing
-  anywhere on the knob moves knob + hub down onto an **MX switch** (2 mm to click, hard stop at 3). The hub's arm
-  rides in the sleeve slot, so it can't turn. Turning drives the **EC11** (24 mm off-axis, toward the front)
+  anywhere on the knob moves knob + hub down onto **two MX switches** (front and back, opposite each other: even lift,
+  no tilt; 2 mm to click, hard stop at 3). The hub's arms ride in the sleeve slots, so it can't turn. A Ø3 steel
+  **stop rod** across the sleeve runs through a slot in the hub: the hub can rise only 0.3 mm above rest, so the knob
+  can't come off. Turning drives the **EC11** (24 mm off-axis, front-right)
   through a printed 2 : 1 gear (module 1, 32 : 16).
 - **Status LED:** glued into the hub's post, just under a short Ø3 acrylic piece glued into the knob's centre:
   the LED never turns, the acrylic turns with the knob. Its wires run down through the hub and the tray floor, then
@@ -94,7 +96,7 @@ Bambu Lab A1, 0.4 mm nozzle, one part per plate (all are 186–200 mm wide). No 
 | `bay.3mf` | grey PLA | 0.24 | 4 | 15 % | floor down |
 | `tray.3mf` | grey PLA | 0.24 | 4 | 20 % | floor down |
 | `knob.3mf` | grey PLA | 0.08 | 4 | 100 % | cap up; supports under the cap's outer ring |
-| `hub.3mf` | grey PLA | 0.12 | 4 | 100 % | post up; supports under the MX arm |
+| `hub.3mf` | grey PLA | 0.12 | 4 | 100 % | post up; supports under the two MX arms |
 | `ec11_gear.3mf` | grey PLA | 0.12 | 3 | 100 % | flat |
 
 **Before printing:** the insert holes are tight (M3 Ø3.8, M4 Ø5.2) and not yet tested; if your inserts don't
@@ -114,7 +116,8 @@ seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` 
 | Buck | MP1584, set to 5.0 V before connecting | 1 |
 | Encoder | EC11 rotary encoder, M7 bushing + nut, Ø6 knurled shaft (18 teeth), L = 20 mm (20K9) | 1 |
 | Knob bearing | 608ZZ (8 × 22 × 7) | 1 |
-| Knob press | MX-style keyboard switch | 1 |
+| Knob press | MX-style keyboard switch | 2 |
+| Hub stop rod | Ø3 mm steel rod, 18 mm (as the box speaker's key pivot) | 1 |
 | Status LED | 5 mm RGB, common anode + 330 Ω + 2× 100 Ω | 1 |
 | Lens | Ø3 mm clear acrylic rod, ≈ 3 mm piece | 1 |
 | Mono sum | 10 kΩ resistor | 2 |
@@ -144,8 +147,9 @@ seat straight, widen `INS_M3` / `INS_M4` in `build.py`, rebuild, run `check.py` 
 4. Bay onto the chamber (gasket on the rim, 4× M3×8). Driver onto the baffle from below (gasket, 4× M4).
    Airtight check now: press the cone gently, it should return slowly. Then plinth onto the chamber (4× M3×10),
    EC11 pushed up into its tower from below, nut on the bushing, then the gear pressed onto the shaft from above
-   (top flush with the shaft end). MX switch snapped into its shelf, tray onto the bay (4× M3×8).
-   LED glued into the hub, wires down through the hub and tray floor; hub into the sleeve, arm in the slot.
+   (top flush with the shaft end). Both MX switches snapped into their shelves, tray onto the bay (4× M3×8).
+   LED glued into the hub, wires down through the hub and tray floor; hub into the sleeve, arms in the slots,
+   then the Ø3 stop rod pushed in from the right (+x) side through the sleeve and the hub slot (dab of glue at the ends).
    Bearing pressed into the knob, lens glued in; knob onto the hub post, inner race glued to the post
    (nothing else holds the knob down).
 5. Top plate onto the shell (3× M3×8 self-tapping from inside, before the core goes in).

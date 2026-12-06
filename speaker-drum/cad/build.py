@@ -68,10 +68,12 @@ BRG_Z0 = BRG_Z1 - BRG[2]
 GEAR_M, KNOB_T, EC11_T = 1.0, 32, 16                # module, teeth: centre distance 24
 KNOB_GEAR = (BRG_Z0 - 2.0, BRG_Z0 + 4.0)            # knob gear face (rest), teeth around the bearing tube: pressed it clears the amp
 EC11_GEAR = (KNOB_GEAR[0] - 1.0, KNOB_GEAR[0] + 4.0)   # overlaps the knob gear by 4 at rest and fully pressed
-EC11_XY = (24.0 * math.cos(math.radians(-80)), 24.0 * math.sin(math.radians(-80)))
+EC11_XY = (24.0 * math.cos(math.radians(-35)), 24.0 * math.sin(math.radians(-35)))   # front-right: MX pair takes +/-y
 EC11_PANEL = EC11_GEAR[1] - 20.0                    # EC11 mounting face: shaft top flush with the gear, gear inside the 9 mm knurl
 EC11_SHAFT_L = 20.0                                 # datasheet L (20K9): shaft top above the mounting face
-MX_XY = (17.0 * math.cos(math.radians(80)), 17.0 * math.sin(math.radians(80)))
+MX_ANGLES, MX_R = (90.0, 270.0), 17.0               # two MX switches opposite across the hub: balanced lift, no tilt
+MX_XYS = [(1.0 + MX_R * math.cos(math.radians(a)), MX_R * math.sin(math.radians(a))) for a in MX_ANGLES]   # +1 x: 2 mm from the amp
+STOP_D, STOP_Z = 3.0, 160.0                         # hub up-stop: Ø3 steel rod along x through the sleeve and a hub slot
 SLEEVE = (7.2, 9.0, KNOB_GEAR[0] - STROKE - 0.5)    # hub sleeve inner / outer radius, top z (clears the pressed knob gear)
 HUB_GUIDE_Z0 = 148.5                                # hub guide bottom at rest: guided by sleeve + floor bore (no-jam L/44 >= 0.5),
                                                     # pressed it stays 2 above the bay floor for the LED wires
@@ -284,21 +286,25 @@ def make_tray():
     m = EC11_PANEL
     tower = S(box(ex - 8.2, ex + 8.2, ey - 11, ey + 11, TRAY_Z1 - 0.5, m + 2),   # pins stick out to y -7.5 / +7.0
               box(ex - 6.8, ex + 6.8, ey - 9.5, ey + 9.5, TRAY_Z1, m),
-              box(ex - 5, ex + 5, ey - 12, ey - 9, TRAY_Z0 - 1, TRAY_Z1 + 2),  # wire slot (A/C/B side, outward), through the floor
+              box(ex - 6, ex + 6, ey - 13, ey - 9, TRAY_Z0 - 1, TRAY_Z1 + 3),  # wire slot (A/C/B side, outward), through the floor
               cyl(3.6, m - 1, m + 3, EC11_XY),
               box(ex - 1.3, ex + 1.3, ey + 5.6, ey + 7.0, m - 0.1, m + 1),     # reliefs for the 0.7 locating tabs
               box(ex - 1.3, ex + 1.3, ey - 7.0, ey - 5.6, m - 0.1, m + 1))
-    mx, my = MX_XY                                       # MX shelf: 14 x 14 plate cut-out, housing + pins below
-    mxt = S(box(mx - 9, mx + 9, my - 9, my + 9, TRAY_Z1 - 0.5, MX_PLATE),
-            box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z1, MX_PLATE - 1.5),
-            box(mx - 7.05, mx + 7.05, my - 7.05, my + 7.05, MX_PLATE - 2, MX_PLATE + 1),   # 14.1: FDM holes print small
-            box(mx - 3, mx + 3, my + 6, my + 10, TRAY_Z0 - 1, TRAY_Z1 + 2))  # wire slot, outward, through the floor
-    sleeve = S(ring(SLEEVE[0], SLEEVE[1], TRAY_Z1 - 0.5, SLEEVE[2]),
-               box(SLEEVE[0] - 1, SLEEVE[1] + 1, -2.5, 2.5, ARM[0] - STROKE - 0.5, SLEEVE[2] + 1, 80))   # arm slot
-    U(tray, tower, mxt, sleeve)
+    U(tray, tower)
+    for (mx, my), a in zip(MX_XYS, MX_ANGLES):           # MX shelves: 14.1 plate cut-out, housing + pins below
+        U(tray, S(box(mx - 9, mx + 9, my - 9, my + 9, TRAY_Z1 - 0.5, MX_PLATE),
+                  box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z1, MX_PLATE - 1.5),
+                  box(mx - 7.05, mx + 7.05, my - 7.05, my + 7.05, MX_PLATE - 2, MX_PLATE + 1)))   # 14.1: FDM holes print small
+    sleeve = ring(SLEEVE[0], SLEEVE[1], TRAY_Z1 - 0.5, SLEEVE[2])
+    for a in MX_ANGLES:                                   # arm slots
+        S(sleeve, box(SLEEVE[0] - 1, SLEEVE[1] + 1, -3.5, 3.5, ARM[0] - STROKE - 0.5, SLEEVE[2] + 1, a))
+    U(tray, sleeve)
     S(tray, box(ex - 6.8, ex + 6.8, ey - 9.5, ey + 9.5, TRAY_Z0 - 1, m),             # encoder goes in from below
-         box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z0 - 1, MX_PLATE - 1.5),     # MX housing + pins
-         cyl(SLEEVE[0], TRAY_Z0 - 1, SLEEVE[2] + 1))                                    # hub guide (passes the floor when pressed)
+         cyl(SLEEVE[0], TRAY_Z0 - 1, SLEEVE[2] + 1),                                    # hub guide (passes the floor when pressed)
+         rod(STOP_D / 2 + 0.05, (-SLEEVE[1] - 1, 0, STOP_Z), (SLEEVE[1] + 1, 0, STOP_Z)))   # stop rod, inserted from +x
+    for (mx, my), a in zip(MX_XYS, MX_ANGLES):
+        S(tray, box(mx - 7.6, mx + 7.6, my - 7.6, my + 7.6, TRAY_Z0 - 1, MX_PLATE - 1.5),   # MX housing + pins
+             box(MX_R + 6, MX_R + 11, -4, 4, TRAY_Z0 - 1, TRAY_Z1 + 3, a))                  # wire slot, outward, through the floor
     for x0, x1 in ((18.5, 25.7), (58.3, 65.5)):          # box strap screw posts: ESP32 is glued to the rails
         S(tray, box(x0, x1, 2.5, 11.5, TRAY_Z1, TRAY_Z1 + 16))
     for x0, x1 in ((18.5, 33.5), (50.5, 65.5)):
@@ -405,16 +411,21 @@ def make_knob_set():  # printed knob on a 608ZZ, non-rotating hub (LED inside, p
     dx, dy = polar(KNOB_DIMPLE[0], KNOB_DIMPLE[3])
     S(knob, tb.createSphere(P(dx, dy, z1 + R - KNOB_DIMPLE[2]), R / 10))
     U(knob, ring(BRG[1] / 2 - 0.025, 13.0, BRG_Z0, BRG_Z1 + 0.1))                      # bearing tube, press fit
-    U(knob, S(prism(rotated(spur_profile(KNOB_T, GEAR_M), -80.0), KNOB_GEAR[0], KNOB_GEAR[1]),   # tooth faces the EC11
+    U(knob, S(prism(rotated(spur_profile(KNOB_T, GEAR_M), math.degrees(math.atan2(EC11_XY[1], EC11_XY[0]))),
+                    KNOB_GEAR[0], KNOB_GEAR[1]),                                                   # tooth faces the EC11
               cyl(BRG[1] / 2 - 0.025, KNOB_GEAR[0] - 1, KNOB_GEAR[1] + 1)))              # bearing pressed in from below
     S(knob, cyl(7.0, BRG_Z1 - 0.1, BRG_Z1 + 0.6),                                      # clear of the inner race
          cyl(PIPE_HOLE_D / 2, BRG_Z1 - 1, z1 + 1))                                      # lens
     hub = U(cyl(BRG[0] / 2 - 0.025, BRG_Z0, BRG_Z1),                                    # post through the inner race
             cyl(5.5, BRG_Z0 - 0.5, BRG_Z0),                                             # shoulder under the inner race
             cyl(SLEEVE[0] - 0.2, HUB_GUIDE_Z0, BRG_Z0 - 0.5),                           # guide, 0.2 in the sleeve
-            box(5.0, 19.5, -2.0, 2.0, ARM[0], ARM[1], 80))                              # arm onto the MX stem (anti-rotation in the slot)
-    S(hub, cyl(LED_BODY_D / 2, LED_Z + 1, BRG_Z1 + 1), cyl(3.05, HUB_GUIDE_Z0 - 1, LED_Z + 1))   # LED glued in, wires down
-    gear = S(prism(rotated(spur_profile(EC11_T, GEAR_M), 100.0 - 180.0 / EC11_T), EC11_GEAR[0], EC11_GEAR[1], EC11_XY),
+            *[box(5.0, 19.5, -3.0, 3.0, ARM[0], ARM[1], a) for a in MX_ANGLES])        # arms onto the MX stems (anti-rotation in the slots)
+    slot_top = STOP_Z + STOP_D / 2 + STROKE + 0.3
+    S(hub, cyl(LED_BODY_D / 2, LED_Z + 1, BRG_Z1 + 1), cyl(3.05, HUB_GUIDE_Z0 - 1, LED_Z + 1),   # LED glued in, wires down
+         cyl(4.5, HUB_GUIDE_Z0 - 1, slot_top + 1),                                       # wires pass both sides of the stop rod
+         box(-8, 8, -STOP_D / 2 - 0.2, STOP_D / 2 + 0.2, STOP_Z - STOP_D / 2 - 0.3, slot_top))   # rod slot: 0.3 up, full stroke down
+    gear = S(prism(rotated(spur_profile(EC11_T, GEAR_M), math.degrees(math.atan2(-EC11_XY[1], -EC11_XY[0])) - 180.0 / EC11_T),
+                   EC11_GEAR[0], EC11_GEAR[1], EC11_XY),
              cyl(2.95, EC11_GEAR[0] - 1, EC11_GEAR[1] + 1, EC11_XY))                    # gap faces the knob; press on the knurl
     return {'DRM_Knob': knob, 'DRM_Hub': hub, 'DRM_EC11Gear': gear}
 
@@ -437,10 +448,13 @@ def make_ref():
     out['REF_DRM_LED'] = U(cyl(2.9, LED_Z, LED_Z + 1), cyl(2.5, LED_Z + 1, LED_TOP))
     out['REF_DRM_Lens'] = cyl(PIPE_D / 2, LED_TOP + 0.5, KNOB_TOP)                    # acrylic piece glued in the knob
     out['REF_DRM_Bearing'] = ring(BRG[0] / 2, BRG[1] / 2, BRG_Z0, BRG_Z1)
-    mx, (x, y) = MX_PLATE, MX_XY
-    out['REF_DRM_MX'] = U(box(x - 6.95, x + 6.95, y - 6.95, y + 6.95, mx - 5, mx),   # 13.9 housing in the 14.0 cut-out box(x - 7.8, x + 7.8, y - 7.8, y + 7.8, mx, mx + 6.6),
-                          box(x - 2, x + 2, y - 2, y + 2, mx + 6.6, mx + 11.6),
-                          cyl(0.75, mx - 8.3, mx - 5, (x - 3.81, y + 2.54)), cyl(0.75, mx - 8.3, mx - 5, (x + 2.54, y + 5.08)))
+    mx = MX_PLATE
+    for name, (x, y) in zip(('REF_DRM_MX', 'REF_DRM_MX2'), MX_XYS):
+        out[name] = U(box(x - 6.95, x + 6.95, y - 6.95, y + 6.95, mx - 5, mx),   # 13.9 housing in the 14.1 cut-out
+                      box(x - 7.8, x + 7.8, y - 7.8, y + 7.8, mx, mx + 6.6),
+                      box(x - 2, x + 2, y - 2, y + 2, mx + 6.6, mx + 11.6),
+                      cyl(0.75, mx - 8.3, mx - 5, (x - 3.81, y + 2.54)), cyl(0.75, mx - 8.3, mx - 5, (x + 2.54, y + 5.08)))
+    out['REF_DRM_StopRod'] = rod(STOP_D / 2, (-SLEEVE[1], 0, STOP_Z), (SLEEVE[1], 0, STOP_Z))   # Ø3 steel, 18 long
     # box speaker jack / switch: body face (box y 123.7) against the panel's inner face
     out['REF_DRM_DCjack'] = box_copy('REF_DCjack', ((1, 0, 0, AX + JACK[0] - 160), (0, 1, 0, AY + PANEL_Y - 123.7),
                                                     (0, 0, 1, JACK[1] - 24)))
